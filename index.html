@@ -1515,7 +1515,7 @@
 
             const btn = document.getElementById('btnSaveDayOff');
             btn.disabled = true;
-            const rows = days.map(d => ({ title: '🏖️ ไม่รับงาน', date: d, status: 'DayOff', status_notes: reason || 'ไม่รับงาน', total: 0, paid: 0 }));
+            const rows = days.map(d => ({ title: '🏖️ ไม่รับงาน', date: d, status: 'DayOff', status_notes: reason || 'ไม่รับงาน', total: 0, paid: 0, location: '-', phone: '', facebook: '', time: 'ทั้งวัน', staff: '' }));
             const { error } = await supabaseClient.from('jobs').insert(rows);
             btn.disabled = false;
             if (error) { console.error(error); showToast("บันทึกไม่สำเร็จ: " + error.message, "error"); return; }

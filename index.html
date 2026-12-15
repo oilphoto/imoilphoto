@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>I'M OIL PHOTO - ระบบจัดการคิวงานและใบเสร็จมัดจำ v25.3.0</title>
+    <title>I'M OIL PHOTO - ระบบจัดการคิวงานและใบเสร็จมัดจำ v25.4.0</title>
     <!-- Tailwind CSS v4 -->
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <!-- Font Awesome Icon -->
@@ -22,7 +22,7 @@
     <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/th.js"></script>
 
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Anuphan:wght=300;400;500;600;700&family=Caveat:wght@700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=Caveat:wght@700&display=swap');
         body { font-family: 'Anuphan', sans-serif; }
         
         .tab-animate {
@@ -88,12 +88,6 @@
                 <button onclick="loadJobsFromCloud()" class="md:hidden bg-slate-800 text-slate-300 px-3 py-2 rounded-lg text-xs shrink-0"><i class="fa-solid fa-rotate"></i></button>
             </div>
 
-            <!-- สวิตช์สลับโหมด หน้าบ้าน / หลังบ้าน -->
-            <div id="modeSwitcherBox" class="bg-slate-950 p-1 rounded-xl border border-slate-800 flex gap-1 mb-2 md:mb-6 text-xs font-bold">
-                <button onclick="toggleViewMode('public')" id="btnViewPublic" class="flex-1 text-slate-400 py-2 rounded-lg transition-all cursor-pointer text-center">🌐 หน้าบ้าน</button>
-                <button onclick="toggleViewMode('admin')" id="btnViewAdmin" class="flex-1 bg-amber-500 text-slate-950 py-2 rounded-lg transition-all cursor-pointer text-center">⚡ หลังบ้าน</button>
-            </div>
-
             <!-- เมนูสลับแท็บ (แสดงบนจอคอม) -->
             <nav id="sidebarNavLinks" class="hidden md:block space-y-2">
                 <button type="button" onclick="switchAppTab('dashboard')" id="navBtn-dashboard" class="w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all cursor-pointer bg-amber-500 text-slate-950 font-bold shadow-lg shadow-amber-500/10">
@@ -156,8 +150,11 @@
                     <p class="text-sm text-slate-400">สรุปยอดจองและตารางคิวงานบนระบบคลาวด์แยกตามรายเดือน</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <button id="btnSharePublicLink" onclick="copyPublicCustomerLink()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 border border-amber-500/30 text-xs font-bold px-4 py-2.5 rounded-xl transition-all cursor-pointer flex items-center gap-2">
-                        <i class="fa-solid fa-share-nodes"></i> คัดลอกลิงก์หน้าบ้านให้ลูกค้า
+                    <button id="btnCaptureMode" onclick="toggleCaptureMode()" class="bg-slate-900 hover:bg-slate-800 text-emerald-400 border border-emerald-500/30 text-xs font-bold px-4 py-2.5 rounded-xl transition-all cursor-pointer flex items-center gap-2">
+                        <i class="fa-solid fa-camera"></i> โหมดแคปวันว่างให้ลูกค้า
+                    </button>
+                    <button id="btnDownloadCalendar" onclick="downloadCalendarAsImage()" class="hidden bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-download"></i> โหลดรูปปฏิทิน PNG
                     </button>
                     <button id="btnAddNewJobAdmin" onclick="jumpToNewJobForm()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl transition-all cursor-pointer shadow-lg shadow-amber-500/10 flex items-center gap-1.5">
                         <i class="fa-solid fa-plus"></i> ลงคิวงานใหม่ / ออกใบจอง
@@ -214,10 +211,22 @@
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div class="lg:col-span-2 bg-slate-900 p-5 rounded-2xl border border-slate-800 shadow-xl">
+                    <div id="calendarCaptureCard" class="lg:col-span-2 bg-slate-900 p-5 rounded-2xl border border-slate-800 shadow-xl">
+                        <!-- หัวการ์ดสำหรับรูปที่ส่งให้ลูกค้า (แสดงเฉพาะโหมดแคป) -->
+                        <div id="captureHeader" class="hidden mb-4 pb-3 border-b border-slate-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                            <div>
+                                <div class="text-amber-400 font-bold text-sm tracking-wide">📸 I'M OIL PHOTO</div>
+                                <div class="text-slate-300 text-xs">ตารางเช็ควันว่างจองคิวช่างภาพ</div>
+                            </div>
+                            <div class="flex flex-wrap gap-3 text-[11px] text-slate-300">
+                                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> ว่างจองคิวได้</span>
+                                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> คิวเต็มแล้ว</span>
+                                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-600"></span> ผ่านไปแล้ว</span>
+                            </div>
+                        </div>
                         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
                             <h3 id="calendarMonthTitle" class="font-bold text-lg text-slate-200">พ.ศ. ---</h3>
-                            <div class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs">
+                            <div class="calendar-nav flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs">
                                 <button onclick="navigateMonth(-1)" class="text-slate-400 hover:text-amber-400 px-1.5 py-1 cursor-pointer" title="เดือนก่อนหน้า"><i class="fa-solid fa-chevron-left"></i></button>
                                 <div class="flex items-center gap-1.5 border-r border-slate-800 pr-2"><i class="fa-solid fa-calendar text-amber-400 text-[10px]"></i>
                                     <select id="globalYearSelect" onchange="changeSystemMonth()" class="bg-transparent text-slate-200 font-semibold focus:outline-none cursor-pointer">
@@ -237,7 +246,7 @@
                         <div class="grid grid-cols-7 gap-2 text-center text-xs font-medium text-slate-400 mb-2"><div>อา</div><div>จ</div><div>อ</div><div>พ</div><div>พฤ</div><div>ศ</div><div>ส</div></div>
                         <div id="calendarGrid" class="grid grid-cols-7 gap-2 text-center text-sm"></div>
                     </div>
-                    <div class="bg-slate-900 p-5 rounded-2xl border border-slate-800 shadow-xl space-y-4">
+                    <div id="jobListPanel" class="bg-slate-900 p-5 rounded-2xl border border-slate-800 shadow-xl space-y-4">
                         <div class="flex justify-between items-center border-b border-slate-800 pb-2">
                             <h3 id="jobListTitle" class="font-semibold text-slate-300">รายการคิวงานเดือนนี้</h3>
                             <span id="jobListCountBadge" class="text-[11px] bg-amber-500/10 text-amber-400 px-2 py-0.5 rounded-md font-mono font-bold">0 คิว</span>
@@ -314,16 +323,16 @@
                         </div>
                         <div>
                             <label class="block text-xs text-slate-400 mb-1">ชื่อลูกค้า / คู่บ่าวสาว <span class="text-rose-400">*</span></label>
-                            <input type="text" id="custName" value="คุณ Wilawan" placeholder="กรอกชื่อลูกค้า" oninput="syncInputToPreview()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-amber-500">
+                            <input type="text" id="custName" value="" placeholder="กรอกชื่อลูกค้า" oninput="syncInputToPreview()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-amber-500">
                         </div>
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
-                        <div><label class="block text-xs text-slate-400 mb-1">เบอร์โทรศัพท์ลูกค้า</label><input type="text" id="custPhone" value="0924012063" oninput="syncInputToPreview()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200"></div>
-                        <div><label class="block text-xs text-slate-400 mb-1">วันที่จัดงาน <span class="text-rose-400">*</span></label><input type="text" id="custDate" value="2026-10-30" oninput="syncInputToPreview()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200"></div>
+                        <div><label class="block text-xs text-slate-400 mb-1">เบอร์โทรศัพท์ลูกค้า</label><input type="text" id="custPhone" value="" placeholder="0xx-xxx-xxxx" oninput="syncInputToPreview()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200"></div>
+                        <div><label class="block text-xs text-slate-400 mb-1">วันที่จัดงาน <span class="text-rose-400">*</span></label><input type="text" id="custDate" value="" oninput="syncInputToPreview()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200"></div>
                     </div>
                     <div class="grid grid-cols-2 gap-3">
-                        <div><label class="block text-xs text-slate-400 mb-1">สถานที่นัดหมาย</label><input type="text" id="custLocation" value="ม.ราชภัฏอุดรธานี สามพร้าว" oninput="syncInputToPreview()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200"></div>
+                        <div><label class="block text-xs text-slate-400 mb-1">สถานที่นัดหมาย</label><input type="text" id="custLocation" value="" oninput="syncInputToPreview()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200"></div>
                         <div><label class="block text-xs text-slate-400 mb-1">ช่วงเวลาทำงาน</label><input type="text" id="custTime" value="ช่วงเช้า" oninput="syncInputToPreview()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200"></div>
                     </div>
                     <div class="grid grid-cols-2 gap-3">
@@ -568,7 +577,7 @@
                                     <svg class="w-3.5 h-3.5 text-rose-500 fill-current shrink-0" viewBox="0 0 512 512"><path d="M47.6 300.4L228.3 469.1c7.5 7 17.4 10.9 27.7 10.9s20.2-3.9 27.7-10.9L464.4 300.4c30.4-28.3 47.6-68 47.6-109.5v-5.8c0-69.9-50.5-129.5-119.4-141C347 36.5 300.6 51.4 268 84L256 96 244 84c-32.6-32.6-79-47.5-124.6-39.9C50.5 55.6 0 115.2 0 185.1v5.8c0 41.5 17.2 81.2 47.6 109.5z"/></svg>
                                     <span>ขอบพระคุณที่ไว้วางใจให้ <strong class="font-bold text-[#0a192f] print-text-navy">I'M OIL PHOTO</strong> ดูแลความทรงจำในวันสำคัญครับ</span>
                                 </div>
-                                <span class="text-[10px] text-slate-400 font-bold bg-slate-100 px-2.5 py-1 rounded-md">ส่งรูป ไม่เกิน </span>
+                                <span id="deliveryNoteText" class="text-[10px] text-slate-400 font-bold bg-slate-100 px-2.5 py-1 rounded-md">ส่งรูปภายใน 2 วันหลังวันงาน</span>
                             </div>
                         </div>
                     </div>
@@ -764,10 +773,10 @@
         let allJobs = [];
         let filteredJobs = [];
         let activeTemplateMode = 'booking';
-        let currentSystemView = 'admin';
         let currentActiveTab = 'dashboard';
         let invoiceDatePicker = null;
         let selectedActiveJobId = null;
+        let captureMode = false;
         let currentInvoiceDocId = '0001';
 
         function escapeHtml(str) {
@@ -830,7 +839,6 @@
         }
 
         function switchAppTab(tabName) {
-            if (currentSystemView === 'public') tabName = 'dashboard';
             currentActiveTab = tabName;
 
             const tabs = ['dashboard', 'quotation', 'finance', 'customers'];
@@ -950,28 +958,35 @@
                 const currentYear = timeData.getFullYear().toString();
                 const currentMonth = (timeData.getMonth() + 1).toString().padStart(2, '0');
 
-                const yearSelect = document.getElementById('globalYearSelect');
-                if ([...yearSelect.options].some(o => o.value === currentYear)) {
-                    yearSelect.value = currentYear;
-                }
+                ensureYearOption(currentYear);
+                document.getElementById('globalYearSelect').value = currentYear;
                 document.getElementById('globalMonthSelect').value = currentMonth;
                 document.getElementById('currentInvoiceDate').innerText = `${timeData.getDate().toString().padStart(2, '0')}/${currentMonth}/${parseInt(currentYear) + 543}`;
 
                 await loadJobsFromCloud();
+                resetUnifiedForm();
                 setupRealtimeSubscription();
-
-                const urlParams = new URLSearchParams(window.location.search);
-                if (urlParams.get('view') === 'public') {
-                    document.getElementById('modeSwitcherBox').classList.add('hidden');
-                    toggleViewMode('public');
-                } else {
-                    toggleViewMode('admin');
-                }
             } catch (err) {
                 console.error(err);
                 showToast("เชื่อมต่อฐานข้อมูลขัดข้อง", "error");
             }
         }
+
+        // ปีใน dropdown: เพิ่มให้อัตโนมัติถ้ายังไม่มี
+        function ensureYearOption(y) {
+            const yearSel = document.getElementById('globalYearSelect');
+            const val = String(y);
+            if (![...yearSel.options].some(o => o.value === val)) {
+                const opt = document.createElement('option');
+                opt.value = val;
+                opt.text = `พ.ศ. ${parseInt(val) + 543}`;
+                const after = [...yearSel.options].find(o => parseInt(o.value) > parseInt(val));
+                yearSel.add(opt, after || null);
+            }
+        }
+
+        // สถานะปิดงานดูจาก status อย่างเดียว (จ่ายครบล่วงหน้าไม่ถือว่าปิดงาน)
+        function isJobClosed(job) { return job.status === 'Closed'; }
 
         function setupRealtimeSubscription() {
             if (!supabaseClient) return;
@@ -987,13 +1002,6 @@
 
         function openFacebookPageInbox() { window.open('https://business.facebook.com/latest/inbox/all', '_blank'); }
 
-        function copyPublicCustomerLink() {
-            const url = new URL(window.location.href);
-            url.searchParams.set('view', 'public');
-            navigator.clipboard.writeText(url.toString()).then(() => {
-                showToast("คัดลอกลิงก์หน้าบ้านสำหรับส่งให้ลูกค้าแล้ว!");
-            });
-        }
 
         function applyPackagePreset(pkgType, workTime, totalPrice, depositPrice) {
             document.getElementById('custPackageSelect').value = pkgType;
@@ -1015,7 +1023,7 @@
             document.getElementById('custFbLink').value = '';
             document.getElementById('custDriveLink').value = '';
             document.getElementById('aiRawText').value = '';
-            currentInvoiceDocId = String(allJobs.length + 1).padStart(4, '0');
+            currentInvoiceDocId = 'ใหม่';
 
             const targetDate = presetDate || getTodayFormatted();
             if (invoiceDatePicker) invoiceDatePicker.setDate(targetDate);
@@ -1049,6 +1057,12 @@
                 return;
             }
 
+            const sameDay = allJobs.filter(j => j.date === dateVal && String(j.id) !== editId);
+            if (sameDay.length > 0) {
+                const names = sameDay.map(j => `• ${j.title} (${j.time || '-'})`).join('\n');
+                if (!confirm(`⚠️ วันที่ ${formatThaiDatePretty(dateVal)} มีคิวอยู่แล้ว:\n${names}\n\nยืนยันลงคิวซ้อนหรือไม่?`)) return;
+            }
+
             const btn = document.getElementById('btnSaveCloudMain');
             btn.disabled = true;
             btn.innerText = "⏳ กำลังบันทึกข้อมูลลง Cloud...";
@@ -1069,7 +1083,7 @@
             let res;
             if (!editId) {
                 payload.status = "Active";
-                res = await supabaseClient.from('jobs').insert([payload]);
+                res = await supabaseClient.from('jobs').insert([payload]).select().single();
             } else {
                 res = await supabaseClient.from('jobs').update(payload).eq('id', editId);
             }
@@ -1079,15 +1093,20 @@
                 showToast(editId ? `อัปเดตข้อมูล "${name}" เรียบร้อย!` : `เพิ่มคิวงาน "${name}" เข้าปฏิทิน Cloud สำเร็จ!`);
                 const parts = dateVal.split('-');
                 if (parts.length >= 2) {
+                    ensureYearOption(parts[0]);
                     document.getElementById('globalYearSelect').value = parts[0];
                     document.getElementById('globalMonthSelect').value = parts[1];
                 }
                 await loadJobsFromCloud();
-                btn.innerHTML = editId
-                    ? `<i class="fa-solid fa-floppy-disk"></i> 💾 บันทึกแก้ไขคิวงานเดิม (#${editId})`
-                    : `<i class="fa-solid fa-cloud-arrow-up"></i> ☁️ บันทึกคิวงานใหม่เข้าปฏิทิน Cloud`;
+                if (!editId && res.data) {
+                    // เปลี่ยนฟอร์มเป็นโหมดแก้ไขของงานที่เพิ่งสร้าง กันกดบันทึกซ้ำแล้วได้คิวซ้ำ
+                    loadJobToInvoiceEditor(res.data.id, true);
+                } else {
+                    btn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> 💾 บันทึกแก้ไขคิวงานเดิม (#${editId})`;
+                }
             } else {
-                showToast("เกิดข้อผิดพลาดในการบันทึก", "error");
+                console.error(res.error);
+                showToast("เกิดข้อผิดพลาดในการบันทึก: " + (res.error.message || ''), "error");
                 btn.innerHTML = editId
                     ? `<i class="fa-solid fa-floppy-disk"></i> 💾 บันทึกแก้ไขคิวงานเดิม (#${editId})`
                     : `<i class="fa-solid fa-cloud-arrow-up"></i> ☁️ บันทึกคิวงานใหม่เข้าปฏิทิน Cloud`;
@@ -1123,9 +1142,9 @@
                 document.getElementById('custName').value = "คุณ" + nameMatch[1].replace(/^คุณ/, '');
             }
 
-            const locMatch = raw.match(/(?:สถานที่|ที่|ม\.|มหาวิทยาลัย|วัด|โรงแรม)\s*([^\n,]+)/);
-            if (locMatch) {
-                document.getElementById('custLocation').value = locMatch[0].trim();
+            const locMatch = raw.match(/(?:สถานที่\s*|(?=ม\.|มหาวิทยาลัย|วัด|โรงแรม))([^\n,]+?)(?=\s+(?:วันที่|ราคา|มัดจำ|ครึ่งวัน|เต็มวัน|ช่วง|\d)|[\n,]|$)/);
+            if (locMatch && locMatch[1].trim()) {
+                document.getElementById('custLocation').value = locMatch[1].trim();
             }
 
             if (raw.includes("เต็มวัน")) document.getElementById('custTime').value = "เต็มวัน (08:00-17:00)";
@@ -1143,7 +1162,8 @@
                     'ต.ค.': '10', 'ตุลา': '10', 'พ.ย.': '11', 'พฤศจิกา': '11', 'ธ.ค.': '12', 'ธันวา': '12'
                 };
                 for (const [mKey, mVal] of Object.entries(thMonths)) {
-                    const regex = new RegExp(`(\\d{1,2})\\s*${mKey}[ก-๙]*\\s*(\\d{2,4})`);
+                    const safeKey = mKey.replace(/\./g, '\\.');
+                    const regex = new RegExp(`(\\d{1,2})\\s*${safeKey}[ก-๙.]*\\s*(\\d{2,4})`);
                     const m = raw.match(regex);
                     if (m) {
                         const d = m[1].padStart(2, '0');
@@ -1160,45 +1180,6 @@
             showToast("⚡ AI สกัดข้อมูลลงฟอร์มและอัปเดตใบพรีวิวเรียบร้อย!");
         }
 
-        function toggleViewMode(mode) {
-            const btnPub = document.getElementById('btnViewPublic');
-            const btnAdm = document.getElementById('btnViewAdmin');
-            const stats = document.getElementById('adminStatsCards');
-            const btnAdd = document.getElementById('btnAddNewJobAdmin');
-            const btnShare = document.getElementById('btnSharePublicLink');
-            const goalSec = document.getElementById('adminGoalSection');
-            const sideNav = document.getElementById('sidebarNavLinks');
-            const mobNav = document.getElementById('mobileBottomNav');
-
-            currentSystemView = mode;
-            if (mode === 'public') {
-                btnPub.className = "flex-1 bg-amber-500 text-slate-950 py-2 rounded-lg text-center cursor-pointer font-bold";
-                btnAdm.className = "flex-1 text-slate-400 py-2 rounded-lg transition-all text-center cursor-pointer";
-                document.getElementById('mainDashboardTitle').innerText = 'ตารางเช็ค "วันว่างจองคิว" ช่างภาพ';
-                document.getElementById('calendarSectionDesc').innerText = '📅 ช่องสีเขียว = ว่างจองคิวได้ | ช่องสีแดง = มีคิวงานแล้ว';
-                stats.classList.add('hidden'); 
-                btnAdd.classList.add('hidden');
-                btnShare.classList.add('hidden');
-                goalSec.classList.add('hidden');
-                sideNav.classList.add('hidden');
-                sideNav.classList.remove('md:block');
-                mobNav.classList.add('hidden');
-                switchAppTab('dashboard');
-            } else {
-                btnAdm.className = "flex-1 bg-amber-500 text-slate-950 py-2 rounded-lg text-center cursor-pointer font-bold";
-                btnPub.className = "flex-1 text-slate-400 py-2 rounded-lg transition-all text-center cursor-pointer";
-                document.getElementById('mainDashboardTitle').innerText = 'ภาพรวมธุรกิจ & ปฏิทินคิวงาน';
-                document.getElementById('calendarSectionDesc').innerText = '💡 คลิกที่วันที่มีแถบสีเพื่อดูรายละเอียด หรือคลิกช่องวันว่างเพื่อเปิดหน้าลงคิวงานใหม่ทันที';
-                stats.classList.remove('hidden'); 
-                btnAdd.classList.remove('hidden');
-                btnShare.classList.remove('hidden');
-                goalSec.classList.remove('hidden');
-                sideNav.classList.add('md:block');
-                mobNav.classList.remove('hidden');
-            }
-            refreshUI();
-        }
-
         function navigateMonth(direction) {
             const yearSel = document.getElementById('globalYearSelect');
             const monthSel = document.getElementById('globalMonthSelect');
@@ -1208,12 +1189,7 @@
             if (m < 1) { m = 12; y -= 1; }
             else if (m > 12) { m = 1; y += 1; }
 
-            if (![...yearSel.options].some(opt => parseInt(opt.value) === y)) {
-                const newOpt = document.createElement('option');
-                newOpt.value = y.toString();
-                newOpt.text = `พ.ศ. ${y + 543}`;
-                yearSel.add(newOpt);
-            }
+            ensureYearOption(y);
             yearSel.value = y.toString();
             monthSel.value = m.toString().padStart(2, '0');
             changeSystemMonth();
@@ -1288,7 +1264,7 @@
             document.getElementById('prevDeposit').innerText = '- ฿' + deposit.toLocaleString();
             document.getElementById('prevPending').innerText = '฿' + pending.toLocaleString();
 
-            const yearNow = new Date().getFullYear();
+            const yearNow = (rawDate && rawDate.includes('-')) ? rawDate.split('-')[0] : new Date().getFullYear();
             const bankAcc = document.getElementById('bankAccountInput')?.value || '143-8-67251-2';
             const ppRaw = document.getElementById('ppAccountInput')?.value || '004666005272822';
             const cleanPp = ppRaw.replace(/[^0-9]/g, '');
@@ -1415,6 +1391,7 @@
             if (selectedActiveJobId) {
                 const updatedJob = allJobs.find(j => j.id === selectedActiveJobId);
                 if (updatedJob) openQuickViewModal(selectedActiveJobId);
+                else closeQuickViewModal();
             }
             refreshUI();
         }
@@ -1434,10 +1411,8 @@
         function handleCalendarDayClick(dayStr) {
             let dayJobs = filteredJobs.filter(j => j.date === dayStr);
             if (dayJobs.length === 0) {
-                if (currentSystemView === 'admin') {
-                    jumpToNewJobForm(dayStr);
-                    showToast(`เปิดหน้าลงคิวงานสำหรับวันที่ ${dayStr}`);
-                }
+                jumpToNewJobForm(dayStr);
+                showToast(`เปิดหน้าลงคิวงานสำหรับวันที่ ${dayStr}`);
                 return;
             }
             if (dayJobs.length === 1) {
@@ -1497,8 +1472,12 @@
                 const isToday = (dayStr === todayStr);
                 const todayRingClass = isToday ? "ring-2 ring-amber-400" : "";
                 
-                if (currentSystemView === 'public') {
-                    if (dayJobs.length > 0) {
+                if (captureMode) {
+                    // โหมดแคปให้ลูกค้า: แสดงแค่ว่าง/เต็ม ไม่โชว์ชื่อลูกค้า
+                    if (dayStr < todayStr) {
+                        dayDiv.className = `p-3 bg-slate-950/60 text-slate-600 font-bold rounded-lg border border-slate-800 flex flex-col items-center select-none`;
+                        dayDiv.innerHTML = `<span>${day}</span><span class="text-[9px] font-medium tracking-tighter opacity-80 mt-0.5">ผ่านไปแล้ว</span>`;
+                    } else if (dayJobs.length > 0) {
                         dayDiv.className = `p-3 bg-rose-950/80 text-rose-400 font-bold rounded-lg border border-rose-500/30 flex flex-col items-center shadow-lg select-none ${todayRingClass}`;
                         dayDiv.innerHTML = `<span>${day}</span><span class="text-[9px] font-medium tracking-tighter opacity-80 mt-0.5">❌ คิวเต็ม</span>`;
                     } else {
@@ -1512,8 +1491,7 @@
                     
                     if (dayJobs.length > 0) {
                         let primaryJob = dayJobs[0];
-                        let remaining = Number(primaryJob.total || 0) - Number(primaryJob.paid || 0);
-                        let isClosed = (primaryJob.status === "Closed" || (Number(primaryJob.total) > 0 && remaining <= 0));
+                        let isClosed = isJobClosed(primaryJob);
                         let type = primaryJob.status_notes || "อื่นๆ";
 
                         if (isClosed) {
@@ -1537,8 +1515,7 @@
 
                         let hasClosedJob = false;
                         dayJobs.forEach(job => {
-                            let jobRemaining = Number(job.total || 0) - Number(job.paid || 0);
-                            let jobIsClosed = (job.status === "Closed" || (Number(job.total) > 0 && jobRemaining <= 0));
+                            let jobIsClosed = isJobClosed(job);
                             if (jobIsClosed) hasClosedJob = true;
 
                             let jobType = job.status_notes || "อื่นๆ";
@@ -1576,10 +1553,52 @@
 
         function renderCalendarBadges() {
             const container = document.getElementById('calendarBadgesContainer'); if(!container) return;
-            if (currentSystemView === 'public') {
-                container.innerHTML = `<span class="flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> ว่างจองคิวได้</span><span class="flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> คิวงานเต็มแล้ว</span>`;
-            } else {
+            if (captureMode) { container.innerHTML = ''; return; }
+            {
                 container.innerHTML = `<span class="flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span> 🎓 รับปริญญา</span><span class="flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-pink-300"></span> 👰 แต่งงาน</span><span class="flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> 🙏 งานบวช</span><span class="flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> 📸 ทั่วไป</span><span class="flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span> 🔴 ปิดงาน</span>`;
+            }
+        }
+
+        function toggleCaptureMode() {
+            captureMode = !captureMode;
+            const hideInCapture = ['adminStatsCards', 'adminGoalSection', 'jobListPanel', 'btnAddNewJobAdmin'];
+            hideInCapture.forEach(id => document.getElementById(id)?.classList.toggle('hidden', captureMode));
+            document.getElementById('captureHeader').classList.toggle('hidden', !captureMode);
+            document.getElementById('btnDownloadCalendar').classList.toggle('hidden', !captureMode);
+            const card = document.getElementById('calendarCaptureCard');
+            card.classList.toggle('lg:col-span-2', !captureMode);
+            card.classList.toggle('lg:col-span-3', captureMode);
+            const btn = document.getElementById('btnCaptureMode');
+            btn.innerHTML = captureMode
+                ? '<i class="fa-solid fa-arrow-left"></i> กลับหน้าจัดการคิว'
+                : '<i class="fa-solid fa-camera"></i> โหมดแคปวันว่างให้ลูกค้า';
+            document.getElementById('mainDashboardTitle').innerText = captureMode ? 'ตารางเช็ค "วันว่างจองคิว" ช่างภาพ' : 'ภาพรวมธุรกิจ & ปฏิทินคิวงาน';
+            document.getElementById('calendarSectionDesc').innerText = captureMode
+                ? '📷 เลือกเดือนแล้วกด "โหลดรูปปฏิทิน PNG" หรือแคปหน้าจอส่งให้ลูกค้าได้เลย (ไม่แสดงชื่อลูกค้า)'
+                : '💡 คลิกที่วันที่มีแถบสีเพื่อดูรายละเอียด หรือคลิกช่องวันว่างเพื่อเปิดหน้าลงคิวงานใหม่ทันที';
+            refreshUI();
+        }
+
+        async function downloadCalendarAsImage() {
+            const card = document.getElementById('calendarCaptureCard');
+            try {
+                showToast("กำลังสร้างรูปปฏิทิน...");
+                if (document.fonts && document.fonts.ready) await document.fonts.ready;
+                const dataUrl = await window.modernScreenshot.domToPng(card, {
+                    scale: 2,
+                    backgroundColor: '#020617',
+                    filter: (node) => !(node.tagName === 'BUTTON' || node.tagName === 'SELECT' || (node.classList && node.classList.contains('calendar-nav')))
+                });
+                const y = document.getElementById('globalYearSelect').value;
+                const m = document.getElementById('globalMonthSelect').value;
+                const link = document.createElement('a');
+                link.download = `IMOILPHOTO_วันว่าง_${parseInt(y) + 543}_${m}.png`;
+                link.href = dataUrl;
+                document.body.appendChild(link); link.click(); document.body.removeChild(link);
+                showToast("ดาวน์โหลดรูปปฏิทินสำเร็จ! 📥");
+            } catch (err) {
+                console.error(err);
+                showToast("สร้างรูปไม่สำเร็จ กรุณาลองใหม่", "error");
             }
         }
 
@@ -1592,13 +1611,12 @@
             filteredJobs.forEach(job => {
                 let card = document.createElement('div');
                 card.className = "bg-slate-950 p-3.5 rounded-xl border border-slate-800/80 relative hover:border-amber-500/40 transition-all cursor-pointer";
-                if (currentSystemView === 'admin') card.onclick = () => openQuickViewModal(job.id); 
+                card.onclick = () => openQuickViewModal(job.id);
                 
-                const remaining = Math.max(0, Number(job.total || 0) - Number(job.paid || 0));
-                const isClosed = (job.status === 'Closed' || (Number(job.total) > 0 && remaining === 0));
-                const titleDisplay = currentSystemView === 'public' ? '❌ คิวงานจองแล้ว' : escapeHtml(job.title);
-                const locDisplay = currentSystemView === 'public' ? 'สงวนข้อมูลสถานที่' : escapeHtml(job.location || '-');
-                const countdownHTML = currentSystemView === 'admin' ? getDaysCountdownBadge(job.date, isClosed) : '';
+                const isClosed = isJobClosed(job);
+                const titleDisplay = escapeHtml(job.title);
+                const locDisplay = escapeHtml(job.location || '-');
+                const countdownHTML = getDaysCountdownBadge(job.date, isClosed);
 
                 card.innerHTML = `
                     <div class="text-xs text-slate-400 flex justify-between items-center">
@@ -1623,8 +1641,7 @@
                 const matchKeyword = !keyword || (job.title || '').toLowerCase().includes(keyword) || (job.location || '').toLowerCase().includes(keyword);
                 if (!matchKeyword) return false;
 
-                const remaining = Math.max(0, Number(job.total || 0) - Number(job.paid || 0));
-                const isClosed = (job.status === 'Closed' || (Number(job.total) > 0 && remaining === 0));
+                const isClosed = isJobClosed(job);
 
                 if (statusFilter === 'closed') return isClosed;
                 if (statusFilter === 'pending_delivery') return job.status === 'Pending_Delivery' && !isClosed;
@@ -1640,7 +1657,7 @@
             list.forEach((job) => {
                 let remaining = Math.max(0, Number(job.total || 0) - Number(job.paid || 0));
                 let jobType = job.status_notes || "อื่นๆ";
-                let isClosed = (job.status === 'Closed' || (Number(job.total) > 0 && remaining === 0));
+                let isClosed = isJobClosed(job);
 
                 let actionBtnHTML = !isClosed
                     ? `<button onclick="quickFinishJob(${job.id}, ${Number(job.total || 0)})" class="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-1 rounded-lg hover:bg-emerald-500 hover:text-slate-950 transition-all cursor-pointer font-bold">รับเงินครบ</button>`
@@ -1693,11 +1710,11 @@
                     `"${(j.title || '').replace(/"/g, '""')}"`,
                     `"${(j.status_notes || '').replace(/"/g, '""')}"`,
                     `"${(j.location || '').replace(/"/g, '""')}"`,
-                    `"${(j.phone || '')}"`,
+                    j.phone ? `"=""${String(j.phone).replace(/"/g, '')}"""` : '',
                     total,
                     paid,
                     rem,
-                    j.status || 'Active'
+                    ({ Active: 'รอถ่าย', Pending_Delivery: 'รอส่งงาน', Closed: 'ปิดงาน' })[j.status] || 'รอถ่าย'
                 ].join(',');
             });
 
@@ -1755,7 +1772,7 @@
             });
         }
 
-        function loadJobToInvoiceEditor(jobId) {
+        function loadJobToInvoiceEditor(jobId, silent = false) {
             const job = allJobs.find(j => j.id === jobId); if (!job) return;
             document.getElementById('editingJobId').value = job.id;
             currentInvoiceDocId = String(job.id).padStart(4, '0');
@@ -1787,6 +1804,7 @@
             btnSave.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> 💾 บันทึกแก้ไขคิวงานเดิม (#${job.id})`;
 
             syncInputToPreview();
+            if (silent) return;
             switchAppTab('quotation');
             showToast(`เปิดข้อมูล "${job.title}" ในหน้าแก้ไขและออกบิลแล้ว!`);
         }
@@ -1798,6 +1816,8 @@
                 if (!error) {
                     showToast("💵 รับเงินครบถ้วนและปิดงานสำเร็จ!");
                     loadJobsFromCloud();
+                } else {
+                    showToast("ปิดงานไม่สำเร็จ: " + error.message, "error");
                 }
             }
         }
@@ -1810,8 +1830,11 @@
                     if (document.getElementById('editingJobId').value == jobId) {
                         resetUnifiedForm();
                     }
+                    if (selectedActiveJobId == jobId) closeQuickViewModal();
                     showToast("🗑️ ลบคิวงานออกจากระบบเรียบร้อย");
                     loadJobsFromCloud();
+                } else {
+                    showToast("ลบไม่สำเร็จ: " + error.message, "error");
                 }
             }
         }
@@ -1857,7 +1880,7 @@
             }
 
             let currentStatus = job.status || "Active";
-            let isClosed = (currentStatus === "Closed" || (total > 0 && remaining === 0));
+            let isClosed = (currentStatus === "Closed");
             let statusText = "รอถ่ายคิวงาน";
             let statusChip = document.getElementById('qvStatusStatusChip');
 
@@ -1890,10 +1913,11 @@
                 finishBtn.className = "w-full bg-[#1a1d26] opacity-40 border border-slate-800 py-4 rounded-2xl text-center flex flex-col items-center justify-center gap-2 cursor-not-allowed";
             }
 
-            document.getElementById('tlStep1Date').innerText = `${job.date} • สร้างดีลสำเร็จในคลาวด์`;
-            document.getElementById('tlStep2Date').innerText = `${job.date} • ล็อคมัดจำเรียบร้อย (฿${paid.toLocaleString()})`;
-            document.getElementById('tlStep3Date').innerText = `${job.date} • สถานที่: ${job.location || 'ตามตกลง'}`;
-            document.getElementById('tlStep4Date').innerText = isClosed ? `${job.date} • รับยอดครบ ปิดดีลสมบูรณ์` : `ค้างชำระหน้างานอีก ฿${remaining.toLocaleString()}`;
+            const createdStr = job.created_at ? formatThaiDatePretty(String(job.created_at).slice(0, 10)) : '-';
+            document.getElementById('tlStep1Date').innerText = `${createdStr} • สร้างดีลสำเร็จในคลาวด์`;
+            document.getElementById('tlStep2Date').innerText = `ล็อคมัดจำเรียบร้อย (฿${paid.toLocaleString()})`;
+            document.getElementById('tlStep3Date').innerText = `วันงาน ${formatThaiDatePretty(job.date)} • ${job.location || 'ตามตกลง'}`;
+            document.getElementById('tlStep4Date').innerText = isClosed ? `รับยอดครบ ปิดดีลสมบูรณ์` : (remaining > 0 ? `ค้างชำระหน้างานอีก ฿${remaining.toLocaleString()}` : `ชำระครบแล้ว รอปิดงาน`);
 
             const b1 = document.getElementById('tlBlock1'); const d1 = document.getElementById('tlDot1'); const t1 = document.getElementById('tlTitle1');
             const b2 = document.getElementById('tlBlock2'); const d2 = document.getElementById('tlDot2'); const t2 = document.getElementById('tlTitle2');

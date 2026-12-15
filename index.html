@@ -778,6 +778,10 @@
                             <option value="ปิดงาน">ปิดงาน (รับเงินครบถ้วน)</option>
                         </select>
                     </div>
+
+                    <button onclick="if (selectedActiveJobId) deleteJobFromCloud(selectedActiveJobId)" class="w-full bg-rose-500/5 hover:bg-rose-500/15 text-rose-400 border border-rose-500/25 font-bold py-2.5 rounded-xl text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-trash"></i> ลบงานนี้
+                    </button>
                 </div>
             </div>
             
@@ -1916,7 +1920,9 @@
 
         async function deleteJobFromCloud(jobId) {
             if (!supabaseClient) return;
-            if (confirm("⚠️ คุณต้องการลบคิวงานนี้ออกจากฐานข้อมูล Cloud ถาวรใช่หรือไม่?")) {
+            const target = allJobs.find(j => j.id == jobId);
+            const label = target ? `"${target.title}" (${formatThaiDatePretty(target.date)})` : 'นี้';
+            if (confirm(`⚠️ ลบคิวงาน ${label} ถาวรใช่หรือไม่?\nลบแล้วกู้คืนไม่ได้`)) {
                 let { error } = await supabaseClient.from('jobs').delete().eq('id', jobId);
                 if (!error) {
                     if (document.getElementById('editingJobId').value == jobId) {
@@ -2009,7 +2015,7 @@
             document.getElementById('tlStep1Date').innerText = `${createdStr} • สร้างดีลสำเร็จในคลาวด์`;
             document.getElementById('tlStep2Date').innerText = `ล็อคมัดจำเรียบร้อย (฿${paid.toLocaleString()})`;
             document.getElementById('tlStep3Date').innerText = `วันงาน ${formatThaiDatePretty(job.date)} • ${job.location || 'ตามตกลง'}`;
-            document.getElementById('tlStep4Date').innerText = isClosed ? `รับยอดครบ ปิดดีลสมบูรณ์` : (remaining > 0 ? `ค้างชำระหน้างานอีก ฿${remaining.toLocaleString()}` : `ชำระครบแล้ว รอปิดงาน`);
+            document.getElementById('tlStep4Date').innerText = isClosed ? `รับยอดครบ ปิดดีลสมบูรณ์` : (total === 0 ? `ยังไม่ได้ระบุราคา` : remaining > 0 ? `ค้างชำระหน้างานอีก ฿${remaining.toLocaleString()}` : `ชำระครบแล้ว รอปิดงาน`);
 
             const b1 = document.getElementById('tlBlock1'); const d1 = document.getElementById('tlDot1'); const t1 = document.getElementById('tlTitle1');
             const b2 = document.getElementById('tlBlock2'); const d2 = document.getElementById('tlDot2'); const t2 = document.getElementById('tlTitle2');

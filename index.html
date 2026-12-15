@@ -15,6 +15,9 @@
     <!-- 📲 QRCode Generator -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
     
+    <!-- 📊 SheetJS สำหรับ Backup เป็น Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
     <!-- 📅 Flatpickr Library -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
@@ -607,6 +610,9 @@
                     <input type="text" id="searchFinanceInput" oninput="renderFinanceTable()" placeholder="🔍 ค้นหาชื่อลูกค้า / สถานที่..." class="bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-xs text-slate-200 focus:outline-none focus:border-amber-500 flex-1 sm:w-56">
                     <button onclick="exportFinanceToCSV()" class="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-bold px-3.5 py-2 rounded-xl transition-all cursor-pointer flex items-center gap-1.5" title="ดาวน์โหลดไฟล์ CSV เปิดใน Excel">
                         <i class="fa-solid fa-file-csv"></i> Export CSV
+                    </button>
+                    <button onclick="backupAllToExcel()" class="bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/30 text-xs font-bold px-3.5 py-2 rounded-xl transition-all cursor-pointer flex items-center gap-1.5" title="ดาวน์โหลดข้อมูลทุกงาน ทุกเดือน เป็นไฟล์ Excel">
+                        <i class="fa-solid fa-file-excel"></i> Backup ทั้งหมด (Excel)
                     </button>
                 </div>
             </div>
@@ -1823,6 +1829,73 @@
             link.download = `IMOILPHOTO_Finance_${y}_${m}.csv`;
             link.click();
             showToast("ดาวน์โหลดไฟล์บัญชี CSV เรียบร้อย! 📊");
+        }
+
+        async function backupAllToExcel() {
+            if (typeof XLSX === 'undefined') { showToast("โหลดตัวสร้างไฟล์ Excel ไม่สำเร็จ ลองรีเฟรชหน้าเว็บ", "error"); return; }
+            await loadJobsFromCloud();
+            const statusTh = { Active: 'รอถ่าย', Pending_Delivery: 'รอส่งงาน', Closed: 'ปิดงาน' };
+            const jobs = allJobs.filter(j => j.status !== 'DayOff').sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+            const dayOffs = allJobs.filter(j => j.status === 'DayOff').sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+            if (jobs.length === 0 && dayOffs.length === 0) { showToast("ยังไม่มีข้อมูลให้สำรอง", "error"); return; }
+
+            const jobRows = jobs.map(j => {
+                const total = Number(j.total || 0), paid = Number(j.paid || 0);
+                return {
+                    'รหัสงาน': `JOB-${String(j.id).padStart(4, '0')}`,
+                    'วันที่จัดงาน': j.date || '',
+                    'วันที่ (พ.ศ.)': formatThaiDatePretty(j.date),
+                    'เวลา': j.time || '',
+                    'ชื่อลูกค้า': j.title || '',
+                    'ประเภทงาน': j.status_notes || '',
+                    'สถานที่': j.location || '',
+                    'เบอร์โทร': String(j.phone || ''),
+                    'ลิงก์แชท': j.facebook || '',
+                    'ลิงก์ส่งรูป (Drive)': j.staff || '',
+                    'ราคาเต็ม': total,
+                    'จ่ายแล้ว': paid,
+                    'คงเหลือ': Math.max(0, total - paid),
+                    'สถานะ': statusTh[j.status] || 'รอถ่าย'
+                };
+            });
+
+            const byMonth = {};
+            jobs.forEach(j => {
+                const key = (j.date || '').slice(0, 7); if (!key) return;
+                const m = byMonth[key] || (byMonth[key] = { n: 0, total: 0, paid: 0 });
+                m.n++; m.total += Number(j.total || 0); m.paid += Number(j.paid || 0);
+            });
+            const thMonths = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+            const monthRows = Object.keys(byMonth).sort().map(k => {
+                const [y, mo] = k.split('-');
+                const m = byMonth[k];
+                return { 'เดือน': `${thMonths[parseInt(mo) - 1]} ${parseInt(y) + 543}`, 'จำนวนคิว': m.n, 'มูลค่างานรวม': m.total, 'รับเงินแล้ว': m.paid, 'ค้างชำระ': Math.max(0, m.total - m.paid) };
+            });
+            if (monthRows.length) {
+                monthRows.push({
+                    'เดือน': 'รวมทั้งหมด',
+                    'จำนวนคิว': monthRows.reduce((a, r) => a + r['จำนวนคิว'], 0),
+                    'มูลค่างานรวม': monthRows.reduce((a, r) => a + r['มูลค่างานรวม'], 0),
+                    'รับเงินแล้ว': monthRows.reduce((a, r) => a + r['รับเงินแล้ว'], 0),
+                    'ค้างชำระ': monthRows.reduce((a, r) => a + r['ค้างชำระ'], 0)
+                });
+            }
+
+            const offRows = dayOffs.map(d => ({ 'วันที่': d.date || '', 'วันที่ (พ.ศ.)': formatThaiDatePretty(d.date), 'เหตุผล': d.status_notes || '' }));
+
+            const wb = XLSX.utils.book_new();
+            const addSheet = (rows, name, widths, emptyMsg) => {
+                const ws = rows.length ? XLSX.utils.json_to_sheet(rows) : XLSX.utils.aoa_to_sheet([[emptyMsg]]);
+                ws['!cols'] = widths.map(w => ({ wch: w }));
+                XLSX.utils.book_append_sheet(wb, ws, name);
+            };
+            addSheet(jobRows, 'คิวงานทั้งหมด', [11, 12, 18, 16, 22, 18, 28, 13, 30, 30, 10, 10, 10, 10], 'ไม่มีข้อมูล');
+            addSheet(monthRows, 'สรุปรายเดือน', [20, 10, 14, 14, 12], 'ไม่มีข้อมูล');
+            addSheet(offRows, 'วันไม่รับงาน', [12, 18, 30], 'ไม่มีวันไม่รับงาน');
+
+            const today = getTodayFormatted();
+            XLSX.writeFile(wb, `IMOILPHOTO_Backup_${today}.xlsx`);
+            showToast(`💾 Backup ${jobs.length} งานเป็นไฟล์ Excel เรียบร้อย!`);
         }
 
         function renderCustomers() {

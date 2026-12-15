@@ -150,6 +150,9 @@
                     <p class="text-sm text-slate-400">สรุปยอดจองและตารางคิวงานบนระบบคลาวด์แยกตามรายเดือน</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
+                    <button id="btnDayOff" onclick="openDayActionModal(getTodayFormatted(), true)" class="bg-slate-900 hover:bg-slate-800 text-violet-300 border border-violet-500/30 text-xs font-bold px-4 py-2.5 rounded-xl transition-all cursor-pointer flex items-center gap-2">
+                        <i class="fa-solid fa-umbrella-beach"></i> ตั้งวันไม่รับงาน
+                    </button>
                     <button id="btnCaptureMode" onclick="toggleCaptureMode()" class="bg-slate-900 hover:bg-slate-800 text-emerald-400 border border-emerald-500/30 text-xs font-bold px-4 py-2.5 rounded-xl transition-all cursor-pointer flex items-center gap-2">
                         <i class="fa-solid fa-camera"></i> โหมดแคปวันว่างให้ลูกค้า
                     </button>
@@ -637,6 +640,28 @@
 
     </main>
 
+    <!-- 🏖️ MODAL ลงคิว / ตั้งวันไม่รับงาน -->
+    <div id="dayActionModal" onclick="if(event.target === this) closeDayActionModal()" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[60] flex items-center justify-center hidden no-print p-4">
+        <div class="bg-[#111319] border border-slate-800 w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
+            <div class="bg-slate-950 px-5 py-4 border-b border-slate-800 flex justify-between items-center">
+                <div class="text-amber-400 font-bold text-sm"><i class="fa-solid fa-calendar-day mr-1"></i> <span id="dayActionTitle">--</span></div>
+                <button onclick="closeDayActionModal()" class="text-slate-400 hover:text-slate-200 text-lg cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <button id="btnDayActionNewJob" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm py-2.5 rounded-xl cursor-pointer"><i class="fa-solid fa-plus mr-1"></i> ลงคิวงานวันนี้</button>
+                <div class="border border-violet-500/30 bg-violet-500/5 rounded-xl p-4 space-y-3">
+                    <div class="text-xs font-bold text-violet-300"><i class="fa-solid fa-umbrella-beach mr-1"></i> ไม่รับงาน (ไปเที่ยว / ธุระ / พัก)</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div><label class="block text-[10px] text-slate-400 mb-1">ตั้งแต่วันที่</label><input type="date" id="dayOffFrom" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-200 [color-scheme:dark]"></div>
+                        <div><label class="block text-[10px] text-slate-400 mb-1">ถึงวันที่</label><input type="date" id="dayOffTo" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-200 [color-scheme:dark]"></div>
+                    </div>
+                    <div><label class="block text-[10px] text-slate-400 mb-1">เหตุผล (เห็นแค่คุณ ลูกค้าจะเห็นแค่ว่าไม่ว่าง)</label><input type="text" id="dayOffReason" placeholder="เช่น ไปเที่ยวเชียงใหม่" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200"></div>
+                    <button onclick="saveDayOff()" id="btnSaveDayOff" class="w-full bg-violet-500 hover:bg-violet-600 text-white font-bold text-xs py-2 rounded-lg cursor-pointer">🏖️ บันทึกวันไม่รับงาน</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ⚡ MODAL ทางเลือกเวลาเจอคิวงานซ้อน -->
     <div id="multipleJobsResolverModal" onclick="if(event.target === this) closeMultipleJobsModal()" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[60] flex items-center justify-center hidden no-print p-4">
         <div class="bg-[#111319] border border-slate-800 w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
@@ -772,6 +797,7 @@
         let supabaseClient = null;
         let allJobs = [];
         let filteredJobs = [];
+        let filteredDayOffs = [];
         let activeTemplateMode = 'booking';
         let currentActiveTab = 'dashboard';
         let invoiceDatePicker = null;
@@ -1057,7 +1083,9 @@
                 return;
             }
 
-            const sameDay = allJobs.filter(j => j.date === dateVal && String(j.id) !== editId);
+            const dayOffHit = allJobs.find(j => j.date === dateVal && j.status === 'DayOff');
+            if (dayOffHit && !confirm(`🏖️ วันที่ ${formatThaiDatePretty(dateVal)} ตั้งไว้ว่าไม่รับงาน (${dayOffHit.status_notes || 'ไม่ระบุเหตุผล'})\n\nยืนยันลงคิวในวันนี้หรือไม่?`)) return;
+            const sameDay = allJobs.filter(j => j.date === dateVal && String(j.id) !== editId && j.status !== 'DayOff');
             if (sameDay.length > 0) {
                 const names = sameDay.map(j => `• ${j.title} (${j.time || '-'})`).join('\n');
                 if (!confirm(`⚠️ วันที่ ${formatThaiDatePretty(dateVal)} มีคิวอยู่แล้ว:\n${names}\n\nยืนยันลงคิวซ้อนหรือไม่?`)) return;
@@ -1375,7 +1403,7 @@
             const targetYear = parseInt(document.getElementById('globalYearSelect').value);
             const targetMonth = parseInt(document.getElementById('globalMonthSelect').value); 
             
-            filteredJobs = allJobs.filter(job => {
+            const monthItems = allJobs.filter(job => {
                 if (!job.date) return false;
                 const parts = job.date.split('-');
                 if (parts.length >= 2) {
@@ -1387,6 +1415,8 @@
                 }
                 return false;
             });
+            filteredJobs = monthItems.filter(j => j.status !== 'DayOff');
+            filteredDayOffs = monthItems.filter(j => j.status === 'DayOff');
 
             if (selectedActiveJobId) {
                 const updatedJob = allJobs.find(j => j.id === selectedActiveJobId);
@@ -1410,9 +1440,13 @@
 
         function handleCalendarDayClick(dayStr) {
             let dayJobs = filteredJobs.filter(j => j.date === dayStr);
+            const dayOff = filteredDayOffs.find(j => j.date === dayStr);
             if (dayJobs.length === 0) {
-                jumpToNewJobForm(dayStr);
-                showToast(`เปิดหน้าลงคิวงานสำหรับวันที่ ${dayStr}`);
+                if (dayOff) {
+                    if (confirm(`🏖️ วันที่ ${formatThaiDatePretty(dayStr)} ตั้งไว้ว่าไม่รับงาน\nเหตุผล: ${dayOff.status_notes || '-'}\n\nต้องการยกเลิก (กลับมารับงานได้) หรือไม่?`)) cancelDayOff(dayOff.id);
+                    return;
+                }
+                openDayActionModal(dayStr);
                 return;
             }
             if (dayJobs.length === 1) {
@@ -1445,6 +1479,58 @@
             document.getElementById('multipleJobsResolverModal').classList.remove('hidden');
         }
 
+        function openDayActionModal(dayStr, fromButton = false) {
+            document.getElementById('dayActionTitle').innerText = fromButton ? 'ตั้งวันไม่รับงาน' : formatThaiDatePretty(dayStr);
+            document.getElementById('dayOffFrom').value = dayStr;
+            document.getElementById('dayOffTo').value = dayStr;
+            document.getElementById('dayOffReason').value = '';
+            const btnNew = document.getElementById('btnDayActionNewJob');
+            btnNew.classList.toggle('hidden', fromButton);
+            btnNew.onclick = () => { closeDayActionModal(); jumpToNewJobForm(dayStr); };
+            document.getElementById('dayActionModal').classList.remove('hidden');
+        }
+
+        function closeDayActionModal() { document.getElementById('dayActionModal').classList.add('hidden'); }
+
+        async function saveDayOff() {
+            if (!supabaseClient) return;
+            const from = document.getElementById('dayOffFrom').value;
+            let to = document.getElementById('dayOffTo').value || from;
+            const reason = document.getElementById('dayOffReason').value.trim();
+            if (!from) { showToast("กรุณาเลือกวันที่", "error"); return; }
+            if (to < from) to = from;
+
+            const days = [];
+            const cur = new Date(from + 'T00:00:00');
+            const end = new Date(to + 'T00:00:00');
+            while (cur <= end && days.length < 62) {
+                const d = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
+                if (!allJobs.some(j => j.date === d && j.status === 'DayOff')) days.push(d);
+                cur.setDate(cur.getDate() + 1);
+            }
+            if (days.length === 0) { showToast("วันที่เลือกตั้งเป็นวันไม่รับงานไว้แล้ว"); closeDayActionModal(); return; }
+
+            const busy = allJobs.filter(j => days.includes(j.date) && j.status !== 'DayOff');
+            if (busy.length && !confirm(`⚠️ มีคิวงานอยู่แล้วในช่วงนี้:\n${busy.map(j => `• ${formatThaiDatePretty(j.date)} ${j.title}`).join('\n')}\n\nยังต้องการตั้งเป็นวันไม่รับงานหรือไม่? (คิวเดิมยังอยู่)`)) return;
+
+            const btn = document.getElementById('btnSaveDayOff');
+            btn.disabled = true;
+            const rows = days.map(d => ({ title: '🏖️ ไม่รับงาน', date: d, status: 'DayOff', status_notes: reason || 'ไม่รับงาน', total: 0, paid: 0 }));
+            const { error } = await supabaseClient.from('jobs').insert(rows);
+            btn.disabled = false;
+            if (error) { console.error(error); showToast("บันทึกไม่สำเร็จ: " + error.message, "error"); return; }
+            closeDayActionModal();
+            showToast(`🏖️ ตั้งไม่รับงาน ${days.length} วันเรียบร้อย`);
+            loadJobsFromCloud();
+        }
+
+        async function cancelDayOff(id) {
+            const { error } = await supabaseClient.from('jobs').delete().eq('id', id);
+            if (error) { showToast("ยกเลิกไม่สำเร็จ: " + error.message, "error"); return; }
+            showToast("ยกเลิกวันไม่รับงานแล้ว กลับมารับงานได้");
+            loadJobsFromCloud();
+        }
+
         function closeMultipleJobsModal() { document.getElementById('multipleJobsResolverModal').classList.add('hidden'); }
 
         function renderCalendarGrid() {
@@ -1468,6 +1554,7 @@
             for (let day = 1; day <= totalDays; day++) {
                 let dayStr = `${selectedYear}-${selectedMonth}-${day.toString().padStart(2, '0')}`; 
                 let dayJobs = filteredJobs.filter(j => j.date === dayStr); 
+                let dayOff = filteredDayOffs.find(j => j.date === dayStr);
                 let dayDiv = document.createElement('div');
                 const isToday = (dayStr === todayStr);
                 const todayRingClass = isToday ? "ring-2 ring-amber-400" : "";
@@ -1477,7 +1564,7 @@
                     if (dayStr < todayStr) {
                         dayDiv.className = `p-3 bg-slate-950/60 text-slate-600 font-bold rounded-lg border border-slate-800 flex flex-col items-center select-none`;
                         dayDiv.innerHTML = `<span>${day}</span><span class="text-[9px] font-medium tracking-tighter opacity-80 mt-0.5">ผ่านไปแล้ว</span>`;
-                    } else if (dayJobs.length > 0) {
+                    } else if (dayJobs.length > 0 || dayOff) {
                         dayDiv.className = `p-3 bg-rose-950/80 text-rose-400 font-bold rounded-lg border border-rose-500/30 flex flex-col items-center shadow-lg select-none ${todayRingClass}`;
                         dayDiv.innerHTML = `<span>${day}</span><span class="text-[9px] font-medium tracking-tighter opacity-80 mt-0.5">❌ คิวเต็ม</span>`;
                     } else {
@@ -1488,6 +1575,11 @@
                     dayDiv.className = `p-2 bg-slate-950 hover:bg-slate-900 rounded-lg text-slate-400 relative transition-all cursor-pointer h-16 flex flex-col justify-between items-start group ${todayRingClass}`; 
                     dayDiv.innerHTML = `<div class="flex justify-between w-full items-center"><span class="text-xs">${day}</span><i class="fa-solid fa-plus text-[9px] opacity-0 group-hover:opacity-60 text-amber-400 transition-opacity"></i></div>`;
                     dayDiv.onclick = () => handleCalendarDayClick(dayStr);
+
+                    if (dayOff && dayJobs.length === 0) {
+                        dayDiv.className = `p-2 bg-violet-950/50 text-violet-300 font-bold rounded-lg relative cursor-pointer border border-violet-500/40 border-dashed shadow-md h-16 flex flex-col justify-between items-start ${todayRingClass}`;
+                        dayDiv.innerHTML = `<span class="text-xs">${day}</span><span class="text-[9px] font-medium leading-none tracking-tighter truncate block w-full text-left">🏖️ ${escapeHtml(dayOff.status_notes || 'ไม่รับงาน')}</span>`;
+                    }
                     
                     if (dayJobs.length > 0) {
                         let primaryJob = dayJobs[0];
@@ -1555,7 +1647,7 @@
             const container = document.getElementById('calendarBadgesContainer'); if(!container) return;
             if (captureMode) { container.innerHTML = ''; return; }
             {
-                container.innerHTML = `<span class="flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span> 🎓 รับปริญญา</span><span class="flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-pink-300"></span> 👰 แต่งงาน</span><span class="flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> 🙏 งานบวช</span><span class="flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> 📸 ทั่วไป</span><span class="flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span> 🔴 ปิดงาน</span>`;
+                container.innerHTML = `<span class="flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span> 🎓 รับปริญญา</span><span class="flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-pink-300"></span> 👰 แต่งงาน</span><span class="flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> 🙏 งานบวช</span><span class="flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> 📸 ทั่วไป</span><span class="flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span> 🔴 ปิดงาน</span><span class="flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-violet-400"></span> 🏖️ ไม่รับงาน</span>`;
             }
         }
 

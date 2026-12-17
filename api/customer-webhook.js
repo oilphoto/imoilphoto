@@ -35,7 +35,7 @@ function readRawBody(req) {
 }
 
 function validSignature(raw, signature) {
-  const secret = process.env.CUSTOMER_LINE_CHANNEL_SECRET;
+  const secret = String(process.env.CUSTOMER_LINE_CHANNEL_SECRET || '').trim();
   if (!secret || !signature) return false;
   const expected = crypto.createHmac('sha256', secret).update(raw).digest('base64');
   const a = Buffer.from(expected);
@@ -289,8 +289,13 @@ async function handleEvent(ev) {
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(200).send('ok');
-  const raw = await readRawBody(req);
-  if (!validSignature(raw, req.headers['x-line-signature'])) return res.status(401).send('bad signature');
+  let raw = await readRawBody(req);
+  if (!raw.length && req.body) raw = Buffer.from(typeof req.body === 'string' ? req.body : JSON.stringify(req.body));
+  if (!validSignature(raw, req.headers['x-line-signature'])) {
+    const sec = String(process.env.CUSTOMER_LINE_CHANNEL_SECRET || '').trim();
+    console.error('bad signature', { rawLen: raw.length, secretLen: sec.length, hasSig: !!req.headers['x-line-signature'] });
+    return res.status(401).json({ error: 'bad signature', rawLen: raw.length, secretLen: sec.length, secretHex: /^[0-9a-f]+$/.test(sec) });
+  }
 
   let body;
   try { body = JSON.parse(raw.toString('utf8')); } catch (e) { return res.status(400).send('bad json'); }

@@ -37,7 +37,9 @@ function chatLink(raw) {
   if (!/^https?:\/\//i.test(s)) s = 'https://' + s.replace(/^\/+/, '');
   try {
     const u = new URL(s);
-    return u.hostname.includes('.') ? u.toString().slice(0, 1000) : '';
+    if (!u.hostname.includes('.')) return '';
+    u.searchParams.set('openExternalBrowser', '1'); // เปิดนอกแอป LINE (Safari/Chrome ที่ล็อกอิน Facebook ไว้)
+    return u.toString().slice(0, 1000);
   } catch (e) {
     return '';
   }
@@ -108,7 +110,7 @@ function jobBubble(job, index, total, dateLabel) {
   if (chatUrl) {
     buttons.push({ type: 'button', style: 'primary', color: '#06C755', height: 'sm', action: { type: 'uri', label: '💬 ทักแชทลูกค้า', uri: chatUrl } });
   }
-  buttons.push({ type: 'button', style: 'link', height: 'sm', color: '#64748b', action: { type: 'uri', label: 'เปิดระบบคิวงาน', uri: WEB_URL } });
+  buttons.push({ type: 'button', style: 'link', height: 'sm', color: '#64748b', action: { type: 'uri', label: 'เปิดระบบคิวงาน', uri: WEB_URL + '/?openExternalBrowser=1' } });
 
   return {
     type: 'bubble', size: 'mega',

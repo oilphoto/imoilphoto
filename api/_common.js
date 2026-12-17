@@ -1,4 +1,4 @@
-// v2 - customer bot (2026-12-17)
+// v3 - customer bot (2026-12-17)
 // โค้ดที่ใช้ร่วมกันของระบบ LINE (ทั้งบัญชีแจ้งเตือนและบัญชีลูกค้า)
 const crypto = require('crypto');
 

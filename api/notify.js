@@ -30,6 +30,19 @@ function txt(v, fallback = '-') {
   return s || fallback;
 }
 
+// ลิงก์แชทลูกค้า (Facebook / Messenger / LINE) จากช่อง "ลิงก์แชท" ในเว็บ
+function chatLink(raw) {
+  let s = String(raw || '').trim();
+  if (!s) return '';
+  if (!/^https?:\/\//i.test(s)) s = 'https://' + s.replace(/^\/+/, '');
+  try {
+    const u = new URL(s);
+    return u.hostname.includes('.') ? u.toString().slice(0, 1000) : '';
+  } catch (e) {
+    return '';
+  }
+}
+
 function typeColor(pkg) {
   const p = String(pkg || '');
   if (p.includes('ปริญญา')) return '#0284c7';
@@ -91,8 +104,9 @@ function jobBubble(job, index, total, dateLabel) {
   if (phoneDigits.length >= 9) {
     buttons.push({ type: 'button', style: 'primary', color: NAVY, height: 'sm', action: { type: 'uri', label: '📞 โทรหาลูกค้า', uri: `tel:${phoneDigits}` } });
   }
-  if (location) {
-    buttons.push({ type: 'button', style: 'secondary', height: 'sm', action: { type: 'uri', label: '🗺️ เปิดแผนที่', uri: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}` } });
+  const chatUrl = chatLink(job.facebook);
+  if (chatUrl) {
+    buttons.push({ type: 'button', style: 'primary', color: '#06C755', height: 'sm', action: { type: 'uri', label: '💬 ทักแชทลูกค้า', uri: chatUrl } });
   }
   buttons.push({ type: 'button', style: 'link', height: 'sm', color: '#64748b', action: { type: 'uri', label: 'เปิดระบบคิวงาน', uri: WEB_URL } });
 

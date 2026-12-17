@@ -1,84 +1,170 @@
-// I'M OIL PHOTO - แจ้งเตือนงานผ่าน LINE (Vercel Cron เรียกทุกวัน)
-// ต้องตั้งค่า Environment Variables ใน Vercel:
+// I'M OIL PHOTO - แจ้งเตือนงานพรุ่งนี้ผ่าน LINE เป็นการ์ด (Vercel Cron เรียกทุกวัน)
+// Environment Variables ใน Vercel:
 //   LINE_CHANNEL_ACCESS_TOKEN, LINE_USER_ID, SUPABASE_URL, SUPABASE_KEY, CRON_SECRET
 
-const DELIVERY_DAYS = 2; // ส่งรูปภายในกี่วันหลังวันงาน
-
+const WEB_URL = 'https://imoilphoto.vercel.app';
 const TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const TH_DAYS = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
 
-// วันที่ตามเวลาไทย (UTC+7) ในรูปแบบ YYYY-MM-DD, offsetDays = เลื่อนกี่วัน
+const NAVY = '#0a192f';
+const AMBER = '#f59e0b';
+
 function bangkokDate(offsetDays = 0) {
   const d = new Date(Date.now() + 7 * 3600 * 1000 + offsetDays * 86400 * 1000);
   return d.toISOString().slice(0, 10);
 }
 
-function thaiShort(dateStr) {
+function thaiDateLong(dateStr) {
   const [y, m, d] = String(dateStr || '').split('-');
   if (!d) return dateStr || '-';
-  return `${parseInt(d)} ${TH_MONTHS[parseInt(m) - 1]} ${String(parseInt(y) + 543).slice(-2)}`;
+  const dow = new Date(Date.UTC(+y, +m - 1, +d)).getUTCDay();
+  return `วัน${TH_DAYS[dow]}ที่ ${parseInt(d)} ${TH_MONTHS[parseInt(m) - 1]} ${String(parseInt(y) + 543).slice(-2)}`;
 }
 
 function baht(n) {
   return '฿' + Number(n || 0).toLocaleString('en-US');
 }
 
+function txt(v, fallback = '-') {
+  const s = String(v == null ? '' : v).trim();
+  return s || fallback;
+}
+
+function typeColor(pkg) {
+  const p = String(pkg || '');
+  if (p.includes('ปริญญา')) return '#0284c7';
+  if (p.includes('แต่ง')) return '#db2777';
+  if (p.includes('บวช')) return '#d97706';
+  return '#059669';
+}
+
 async function supabase(query) {
   const base = String(process.env.SUPABASE_URL || '').replace(/\/$/, '');
-  const r = await fetch(`${base}/rest/v1/jobs?${query}`, {
-    headers: { apikey: process.env.SUPABASE_KEY }
-  });
+  const r = await fetch(`${base}/rest/v1/jobs?${query}`, { headers: { apikey: process.env.SUPABASE_KEY } });
   if (!r.ok) throw new Error(`Supabase ${r.status}: ${await r.text()}`);
   return r.json();
 }
 
-async function pushLine(text) {
+async function pushLine(messages) {
   const r = await fetch('https://api.line.me/v2/bot/message/push', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${process.env.LINE_CHANNEL_ACCESS_TOKEN}`
-    },
-    body: JSON.stringify({ to: process.env.LINE_USER_ID, messages: [{ type: 'text', text: text.slice(0, 4900) }] })
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.LINE_CHANNEL_ACCESS_TOKEN}` },
+    body: JSON.stringify({ to: process.env.LINE_USER_ID, messages })
   });
   if (!r.ok) throw new Error(`LINE ${r.status}: ${await r.text()}`);
 }
 
-function buildMessage({ tomorrowJobs, tomorrowOff, overdue, dueSoon, tomorrow }) {
-  const lines = [];
+function infoRow(label, value) {
+  return {
+    type: 'box', layout: 'horizontal', spacing: 'md',
+    contents: [
+      { type: 'text', text: label, size: 'sm', color: '#94a3b8', flex: 2 },
+      { type: 'text', text: txt(value), size: 'sm', color: '#0f172a', weight: 'bold', flex: 5, wrap: true }
+    ]
+  };
+}
 
-  if (tomorrowOff) {
-    lines.push(`🏖️ พรุ่งนี้ (${thaiShort(tomorrow)}) ตั้งเป็นวันไม่รับงาน: ${tomorrowOff.status_notes || 'พักผ่อน'}`);
+function jobBubble(job, index, total, dateLabel) {
+  const pkg = txt(job.status_notes, 'งานถ่ายภาพ');
+  const remain = Math.max(0, Number(job.total || 0) - Number(job.paid || 0));
+  const phoneDigits = String(job.phone || '').replace(/[^0-9+]/g, '');
+  const location = txt(job.location, '');
+
+  const money = remain > 0
+    ? {
+        type: 'box', layout: 'vertical', backgroundColor: '#fff1f2', cornerRadius: '12px', paddingAll: '12px',
+        contents: [
+          { type: 'text', text: 'เก็บเงินหน้างาน', size: 'xs', color: '#be123c', weight: 'bold' },
+          { type: 'text', text: baht(remain), size: 'xxl', color: '#e11d48', weight: 'bold' },
+          { type: 'text', text: `ราคาเต็ม ${baht(job.total)} • มัดจำแล้ว ${baht(job.paid)}`, size: 'xxs', color: '#9f1239', wrap: true }
+        ]
+      }
+    : {
+        type: 'box', layout: 'vertical', backgroundColor: '#ecfdf5', cornerRadius: '12px', paddingAll: '12px',
+        contents: [
+          { type: 'text', text: 'ชำระเงินครบแล้ว ✓', size: 'md', color: '#047857', weight: 'bold' },
+          { type: 'text', text: `ราคาเต็ม ${baht(job.total)}`, size: 'xxs', color: '#065f46' }
+        ]
+      };
+
+  const buttons = [];
+  if (phoneDigits.length >= 9) {
+    buttons.push({ type: 'button', style: 'primary', color: NAVY, height: 'sm', action: { type: 'uri', label: '📞 โทรหาลูกค้า', uri: `tel:${phoneDigits}` } });
+  }
+  if (location) {
+    buttons.push({ type: 'button', style: 'secondary', height: 'sm', action: { type: 'uri', label: '🗺️ เปิดแผนที่', uri: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}` } });
+  }
+  buttons.push({ type: 'button', style: 'link', height: 'sm', color: '#64748b', action: { type: 'uri', label: 'เปิดระบบคิวงาน', uri: WEB_URL } });
+
+  return {
+    type: 'bubble', size: 'mega',
+    header: {
+      type: 'box', layout: 'vertical', backgroundColor: NAVY, paddingAll: '18px',
+      contents: [
+        {
+          type: 'box', layout: 'horizontal',
+          contents: [
+            { type: 'text', text: 'คิวงานพรุ่งนี้', size: 'xs', color: AMBER, weight: 'bold', flex: 1 }
+          ].concat(total > 1 ? [{ type: 'text', text: `${index + 1}/${total}`, size: 'xs', color: '#94a3b8', align: 'end', flex: 0 }] : [])
+        },
+        { type: 'text', text: dateLabel, size: 'xxs', color: '#cbd5e1', margin: 'xs' },
+        { type: 'text', text: txt(job.title, 'ไม่ระบุชื่อ'), size: 'xl', color: '#ffffff', weight: 'bold', wrap: true, margin: 'md' },
+        {
+          type: 'box', layout: 'horizontal', margin: 'md',
+          contents: [
+            {
+              type: 'box', layout: 'vertical', flex: 0, backgroundColor: typeColor(pkg), cornerRadius: '20px',
+              paddingStart: '10px', paddingEnd: '10px', paddingTop: '3px', paddingBottom: '3px',
+              contents: [{ type: 'text', text: pkg, size: 'xxs', color: '#ffffff', weight: 'bold' }]
+            }
+          ]
+        }
+      ]
+    },
+    body: {
+      type: 'box', layout: 'vertical', spacing: 'md', paddingAll: '18px',
+      contents: [
+        infoRow('🕒 เวลา', job.time),
+        infoRow('📍 สถานที่', job.location),
+        infoRow('📞 เบอร์', job.phone),
+        { type: 'separator', margin: 'lg' },
+        { ...money, margin: 'lg' }
+      ]
+    },
+    footer: { type: 'box', layout: 'vertical', spacing: 'sm', paddingAll: '14px', contents: buttons }
+  };
+}
+
+function dayOffBubble(dayOff, dateLabel) {
+  return {
+    type: 'bubble', size: 'kilo',
+    body: {
+      type: 'box', layout: 'vertical', backgroundColor: '#f5f3ff', paddingAll: '20px', spacing: 'sm',
+      contents: [
+        { type: 'text', text: '🏖️ พรุ่งนี้วันหยุด', size: 'lg', weight: 'bold', color: '#6d28d9' },
+        { type: 'text', text: dateLabel, size: 'xs', color: '#7c3aed' },
+        { type: 'text', text: txt(dayOff.status_notes, 'ไม่รับงาน'), size: 'sm', color: '#4c1d95', wrap: true, margin: 'md' }
+      ]
+    }
+  };
+}
+
+function buildMessages({ jobs, dayOff, tomorrow }) {
+  const dateLabel = thaiDateLong(tomorrow);
+  const bubbles = [];
+  if (dayOff) bubbles.push(dayOffBubble(dayOff, dateLabel));
+  jobs.slice(0, 11).forEach((j, i) => bubbles.push(jobBubble(j, i, jobs.length, dateLabel)));
+
+  if (!bubbles.length) {
+    return [{ type: 'text', text: `📸 พรุ่งนี้ (${dateLabel}) ไม่มีคิวงาน พักผ่อนให้เต็มที่ครับ` }];
   }
 
-  if (tomorrowJobs.length) {
-    lines.push(`📸 พรุ่งนี้ (${thaiShort(tomorrow)}) มีงาน ${tomorrowJobs.length} คิว`);
-    tomorrowJobs.forEach((j, i) => {
-      const remain = Math.max(0, Number(j.total || 0) - Number(j.paid || 0));
-      lines.push('');
-      lines.push(`${i + 1}. ${j.title || '-'}${j.status_notes ? ` (${j.status_notes})` : ''}`);
-      lines.push(`🕒 ${j.time || '-'}`);
-      lines.push(`📍 ${j.location || '-'}`);
-      if (j.phone) lines.push(`📞 ${j.phone}`);
-      lines.push(remain > 0 ? `💰 เก็บหน้างาน ${baht(remain)}` : '💰 จ่ายครบแล้ว');
-    });
-  } else if (!tomorrowOff) {
-    lines.push(`📸 พรุ่งนี้ (${thaiShort(tomorrow)}) ไม่มีงาน`);
-  }
+  const altText = jobs.length
+    ? `📸 พรุ่งนี้มีงาน ${jobs.length} คิว: ${jobs.map(j => txt(j.title, '')).filter(Boolean).join(', ')}`.slice(0, 390)
+    : '🏖️ พรุ่งนี้วันหยุด';
 
-  if (dueSoon.length) {
-    lines.push('');
-    lines.push('⏰ ใกล้ครบกำหนดส่งรูป');
-    dueSoon.forEach(j => lines.push(`• ${j.title} (งาน ${thaiShort(j.date)}) ส่งภายใน ${thaiShort(j.deadline)}`));
-  }
-
-  if (overdue.length) {
-    lines.push('');
-    lines.push(`⚠️ เลยกำหนดส่งรูป ${overdue.length} งาน`);
-    overdue.slice(0, 10).forEach(j => lines.push(`• ${j.title} (งาน ${thaiShort(j.date)}) เลยมา ${j.lateDays} วัน`));
-    if (overdue.length > 10) lines.push(`…และอีก ${overdue.length - 10} งาน`);
-  }
-
-  return lines.join('\n');
+  const contents = bubbles.length === 1 ? bubbles[0] : { type: 'carousel', contents: bubbles };
+  return [{ type: 'flex', altText, contents }];
 }
 
 module.exports = async (req, res) => {
@@ -95,40 +181,18 @@ module.exports = async (req, res) => {
   const forceSend = req.query && (req.query.test === '1' || req.query.test === 'true');
 
   try {
-    const today = bangkokDate(0);
     const tomorrow = bangkokDate(1);
-    const lookback = bangkokDate(-60); // ดูงานย้อนหลัง 60 วันสำหรับเช็คการส่งรูป
+    const rows = await supabase(`select=*&date=eq.${tomorrow}&order=time.asc`);
+    const jobs = rows.filter(j => j.status !== 'DayOff');
+    const dayOff = rows.find(j => j.status === 'DayOff');
 
-    const [tomorrowAll, recent] = await Promise.all([
-      supabase(`select=*&date=eq.${tomorrow}&order=time.asc`),
-      supabase(`select=*&date=gte.${lookback}&date=lt.${today}&status=in.(Active,Pending_Delivery)&order=date.asc`)
-    ]);
-
-    const tomorrowJobs = tomorrowAll.filter(j => j.status !== 'DayOff');
-    const tomorrowOff = tomorrowAll.find(j => j.status === 'DayOff');
-
-    const overdue = [];
-    const dueSoon = [];
-    const todayMs = Date.parse(today + 'T00:00:00Z');
-    recent
-      .filter(j => !String(j.staff || '').trim().startsWith('http')) // ยังไม่มีลิงก์ส่งรูป
-      .forEach(j => {
-        const jobMs = Date.parse(j.date + 'T00:00:00Z');
-        const deadlineMs = jobMs + DELIVERY_DAYS * 86400000;
-        const deadline = new Date(deadlineMs).toISOString().slice(0, 10);
-        const lateDays = Math.round((todayMs - deadlineMs) / 86400000);
-        if (lateDays > 0) overdue.push({ ...j, deadline, lateDays });
-        else dueSoon.push({ ...j, deadline });
-      });
-
-    const hasNews = tomorrowJobs.length || tomorrowOff || overdue.length || dueSoon.length;
-    if (!hasNews && !forceSend) {
-      return res.status(200).json({ ok: true, sent: false, reason: 'ไม่มีงานพรุ่งนี้และไม่มีงานค้างส่ง' });
+    if (!jobs.length && !dayOff && !forceSend) {
+      return res.status(200).json({ ok: true, sent: false, reason: 'พรุ่งนี้ไม่มีงาน' });
     }
 
-    const text = buildMessage({ tomorrowJobs, tomorrowOff, overdue, dueSoon, tomorrow });
-    await pushLine(text);
-    return res.status(200).json({ ok: true, sent: true, preview: text });
+    const messages = buildMessages({ jobs, dayOff, tomorrow });
+    await pushLine(messages);
+    return res.status(200).json({ ok: true, sent: true, jobs: jobs.length, dayOff: !!dayOff });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ ok: false, error: String(err.message || err) });

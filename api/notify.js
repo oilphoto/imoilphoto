@@ -3,6 +3,7 @@
 //   LINE_CHANNEL_ACCESS_TOKEN, LINE_USER_ID, SUPABASE_URL, SUPABASE_KEY, CRON_SECRET
 
 const WEB_URL = 'https://imoilphoto.vercel.app';
+const { payUrl } = require('./_common');
 const TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const TH_DAYS = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
 
@@ -105,6 +106,9 @@ function jobBubble(job, index, total, dateLabel) {
   const buttons = [];
   if (phoneDigits.length >= 9) {
     buttons.push({ type: 'button', style: 'primary', color: NAVY, height: 'sm', action: { type: 'uri', label: '📞 โทรหาลูกค้า', uri: `tel:${phoneDigits}` } });
+  }
+  if (remain > 0) {
+    buttons.push({ type: 'button', style: 'primary', color: '#b45309', height: 'sm', action: { type: 'uri', label: '💳 เปิด QR รับเงิน', uri: payUrl(job.id) } });
   }
   const chatUrl = chatLink(job.facebook);
   if (chatUrl) {

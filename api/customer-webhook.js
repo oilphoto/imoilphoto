@@ -295,7 +295,8 @@ module.exports = async (req, res) => {
   if (!validSignature(raw, req.headers['x-line-signature'])) {
     const sec = String(process.env.CUSTOMER_LINE_CHANNEL_SECRET || '').replace(/[^0-9a-fA-F]/g, '');
     console.error('bad signature', { rawLen: raw.length, secretLen: sec.length, hasSig: !!req.headers['x-line-signature'] });
-    return res.status(401).json({ error: 'bad signature', rawLen: raw.length, secretLen: sec.length, secretHex: /^[0-9a-f]+$/.test(sec) });
+    const fp = crypto.createHash('sha256').update(sec).digest('hex').slice(0, 8);
+    return res.status(401).json({ error: 'bad signature', rawLen: raw.length, secretLen: sec.length, secretHex: /^[0-9a-f]+$/i.test(sec), fp });
   }
 
   let body;

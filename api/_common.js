@@ -1,4 +1,4 @@
-// v11 - deposit by package (2026-12-18)
+// v12 - new supabase secret key (2026-12-18)
 // โค้ดที่ใช้ร่วมกันของระบบ LINE (ทั้งบัญชีแจ้งเตือนและบัญชีลูกค้า)
 const crypto = require('crypto');
 

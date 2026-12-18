@@ -371,7 +371,8 @@
                         <div class="flex items-center justify-between">
                             <span class="text-[11px] font-bold text-amber-400"><i class="fa-solid fa-qrcode mr-1"></i>ตั้งค่าบัญชี & QR รับเงินในใบจอง</span>
                             <select id="qrAmountLockMode" onchange="syncInputToPreview()" class="bg-slate-900 border border-slate-800 text-[10px] text-amber-400 font-bold rounded-lg px-2 py-1 focus:outline-none cursor-pointer">
-                                <option value="none" selected>QR ไม่ระบุยอด (เหมือนแอป MAKE)</option>
+                                <option value="line" selected>QR แอด LINE (ผูกคิว • จ่าย • ส่งสลิป)</option>
+                                <option value="none">QR ไม่ระบุยอด (เหมือนแอป MAKE)</option>
                                 <option value="deposit">QR ล็อคยอดมัดจำอัตโนมัติ</option>
                                 <option value="pending">QR ล็อคยอดคงเหลือ</option>
                             </select>
@@ -575,7 +576,7 @@
                             <div id="receiptQrContainer" class="bg-gradient-to-r from-slate-50 via-white to-slate-50 border-2 border-slate-200 p-4 sm:p-5 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4 print-box">
                                 <div class="space-y-1.5 text-center sm:text-left">
                                     <div class="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
-                                        <span class="bg-[#0a192f] text-white text-[10px] font-extrabold px-2.5 py-1 rounded-md tracking-wider print-dark-box">THAI QR PAYMENT</span>
+                                        <span id="qrBoxTitle" class="bg-[#0a192f] text-white text-[10px] font-extrabold px-2.5 py-1 rounded-md tracking-wider print-dark-box">THAI QR PAYMENT</span>
                                         <span id="qrAmountTag" class="bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold px-2.5 py-0.5 rounded-md inline-block">สแกน QR โอนได้ทุกธนาคาร</span>
                                     </div>
                                     <div class="pt-1">
@@ -587,7 +588,7 @@
                                 </div>
                                 <div class="bg-white p-2.5 rounded-2xl border-2 border-[#0a192f]/15 shadow-md shrink-0 flex flex-col items-center">
                                     <img id="ppQrImage" src="" alt="PromptPay QR" class="w-24 h-24 object-contain">
-                                    <span class="text-[9px] font-extrabold text-[#0a192f] mt-1 tracking-widest uppercase">SCAN TO PAY</span>
+                                    <span id="qrCaption" class="text-[9px] font-extrabold text-[#0a192f] mt-1 tracking-widest uppercase text-center leading-tight">SCAN TO PAY</span>
                                 </div>
                             </div>
 
@@ -978,6 +979,22 @@
             return payload + crc.toString(16).toUpperCase().padStart(4, '0');
         }
 
+        // รหัสผูกคิวสำหรับ QR แอด LINE (สุ่ม 8 ตัว เก็บไว้ในงาน)
+        const linkCodePending = {};
+        async function ensureLinkCode(job) {
+            if (!supabaseClient || !job || job.link_code || linkCodePending[job.id]) return;
+            linkCodePending[job.id] = true;
+            try {
+                const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                const rnd = crypto.getRandomValues(new Uint8Array(8));
+                const code = Array.from(rnd, b => chars[b % chars.length]).join('');
+                const { error } = await supabaseClient.from('jobs').update({ link_code: code }).eq('id', job.id);
+                if (error) { showToast('สร้าง QR แอด LINE ไม่สำเร็จ: ' + error.message, 'error'); return; }
+                job.link_code = code;
+                syncInputToPreview();
+            } finally { delete linkCodePending[job.id]; }
+        }
+
         function createLocalQrDataUrl(payloadText) {
             if (typeof qrcode === 'undefined') return '';
             const qr = qrcode(0, 'M');
@@ -1340,6 +1357,27 @@
             
             const qrImg = document.getElementById('ppQrImage');
             const qrTag = document.getElementById('qrAmountTag');
+            const qrTitle = document.getElementById('qrBoxTitle');
+            const qrCaption = document.getElementById('qrCaption');
+            const editingIdVal = parseInt(document.getElementById('editingJobId')?.value || '', 10);
+            const editingJob = editingIdVal ? allJobs.find(j => j.id === editingIdVal) : null;
+            if (qrLockMode === 'line' && editingJob) {
+                qrImg.style.display = 'block';
+                const code = editingJob.link_code;
+                if (code) {
+                    const msg = `ผูกคิว INV-${yearNow}-${currentInvoiceDocId} รหัส K-${code}`;
+                    qrImg.src = createLocalQrDataUrl(`https://line.me/R/oaMessage/%40534yklyf/?${encodeURIComponent(msg)}`);
+                } else {
+                    qrImg.src = '';
+                    ensureLinkCode(editingJob);
+                }
+                qrTitle.innerText = 'LINE @534yklyf';
+                qrTag.innerText = 'แอด LINE เช็คคิว • จ่ายเงิน • ส่งสลิป';
+                qrCaption.innerHTML = 'สแกน หรือส่งรูปนี้<br>ในแชท LINE';
+                return;
+            }
+            qrTitle.innerText = 'THAI QR PAYMENT';
+            qrCaption.innerText = 'SCAN TO PAY';
             if (cleanPp.length >= 10) {
                 qrImg.style.display = 'block';
                 let targetAmount = 0;

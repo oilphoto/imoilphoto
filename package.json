@@ -1,0 +1,10 @@
+{
+  "name": "imoilphoto",
+  "private": true,
+  "dependencies": {
+    "jpeg-js": "^0.4.4",
+    "jsqr": "^1.4.0",
+    "pngjs": "^7.0.0",
+    "qrcode": "^1.5.4"
+  }
+}

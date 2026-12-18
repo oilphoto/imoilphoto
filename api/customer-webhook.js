@@ -66,7 +66,11 @@ function bookingBubble(job) {
   const st = statusLabel(job);
   const drive = String(job.staff || '').trim();
   const buttons = [];
-  if (remain > 0) {
+  const dep = C.depositOf(job);
+  if (dep > 0) {
+    buttons.push({ type: 'button', style: 'primary', color: C.NAVY, height: 'sm', action: { type: 'uri', label: `💳 จ่ายมัดจำ ${C.baht(dep)}`.slice(0, 20), uri: C.payUrl(job.id, 'd') } });
+    buttons.push({ type: 'button', style: 'secondary', height: 'sm', action: { type: 'uri', label: `จ่ายเต็ม ${C.baht(remain)}`.slice(0, 20), uri: C.payUrl(job.id) } });
+  } else if (remain > 0) {
     buttons.push({ type: 'button', style: 'primary', color: C.NAVY, height: 'sm', action: { type: 'uri', label: `💳 สแกนจ่าย ${C.baht(remain)}`.slice(0, 20), uri: C.payUrl(job.id) } });
   }
   if (/^https?:\/\//i.test(drive)) {
@@ -123,6 +127,33 @@ function bookingsMessage(jobs, intro) {
     quickReply: MENU_QUICK
   };
   return msg;
+}
+
+function depositMessage(job, dep) {
+  const remain = C.remainOf(job);
+  return {
+    type: 'flex', altText: `มัดจำ ${C.baht(dep)} • จ่ายเต็ม ${C.baht(remain)}`, quickReply: MENU_QUICK,
+    contents: {
+      type: 'bubble', size: 'kilo',
+      body: {
+        type: 'box', layout: 'vertical', paddingAll: '20px', spacing: 'sm',
+        contents: [
+          { type: 'text', text: 'ยอดมัดจำล็อกคิว (QR ด้านบน)', size: 'xs', color: '#64748b' },
+          { type: 'text', text: C.baht(dep), size: '3xl', weight: 'bold', color: C.NAVY },
+          { type: 'text', text: `${C.txt(job.title)} • ${C.thaiDateLong(job.date)}`, size: 'xs', color: '#64748b', wrap: true },
+          { type: 'text', text: `ราคาเต็ม ${C.baht(remain)} • ส่วนที่เหลือชำระหน้างาน`, size: 'xs', color: '#64748b', wrap: true },
+          { type: 'text', text: 'กดค้างที่รูป QR เพื่อบันทึก แล้วสแกนในแอปธนาคาร โอนแล้วส่งรูปสลิปมาในแชทนี้ได้เลยครับ', size: 'xs', color: '#059669', wrap: true, margin: 'md' }
+        ]
+      },
+      footer: {
+        type: 'box', layout: 'vertical', paddingAll: '14px', spacing: 'sm',
+        contents: [
+          { type: 'button', style: 'primary', color: C.NAVY, action: { type: 'uri', label: `💳 QR มัดจำ ${C.baht(dep)}`.slice(0, 20), uri: C.payUrl(job.id, 'd') } },
+          { type: 'button', style: 'secondary', action: { type: 'uri', label: `จ่ายเต็ม ${C.baht(remain)}`.slice(0, 20), uri: C.payUrl(job.id) } }
+        ]
+      }
+    }
+  };
 }
 
 function payMessage(job) {
@@ -228,9 +259,10 @@ async function handleText(ev, userId) {
     if (!unpaid.length) return [textMsg('ตอนนี้ไม่มียอดค้างชำระครับ ✅ ขอบคุณมากครับ')];
     const msgs = [];
     unpaid.slice(0, 2).forEach(j => {
-      const url = C.qrImageUrl(j.id, C.remainOf(j));
+      const dep = C.depositOf(j);
+      const url = dep ? C.qrImageUrl(j.id, dep, 'd') : C.qrImageUrl(j.id, C.remainOf(j));
       msgs.push({ type: 'image', originalContentUrl: url, previewImageUrl: url });
-      msgs.push(payMessage(j));
+      msgs.push(dep ? depositMessage(j, dep) : payMessage(j));
     });
     return msgs;
   }

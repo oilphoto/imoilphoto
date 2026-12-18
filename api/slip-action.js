@@ -76,7 +76,7 @@ module.exports = async (req, res) => {
 <div class="row"><span>คงเหลือ</span><b class="red">${C.escapeHtml(C.baht(remain))}</b></div>
 <form method="post">
 <label>ยอดเงินในสลิป (บาท)</label>
-<input name="amount" inputmode="decimal" value="${remain || ''}" required>
+<input name="amount" inputmode="decimal" value="${C.depositOf(job) || remain || ''}" required>${C.depositOf(job) ? `<div style="font-size:12px;color:#64748b;margin-top:4px">ใส่ยอดมัดจำ ${C.escapeHtml(C.baht(C.depositOf(job)))} ไว้ให้ ถ้าลูกค้าโอนเต็มให้แก้เป็น ${C.escapeHtml(C.baht(remain))}</div>` : ''}
 <div class="btns">
 <button class="no" type="submit" name="action" value="reject" formnovalidate onclick="return confirm('ปฏิเสธสลิปนี้?')">ปฏิเสธ</button>
 <button class="ok" type="submit" name="action" value="approve">ยืนยันรับเงิน</button>

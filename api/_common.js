@@ -1,4 +1,4 @@
-// v10 - supabase key fallback (2026-12-18)
+// v11 - deposit by package (2026-12-18)
 // โค้ดที่ใช้ร่วมกันของระบบ LINE (ทั้งบัญชีแจ้งเตือนและบัญชีลูกค้า)
 const crypto = require('crypto');
 
@@ -53,8 +53,19 @@ function checkSig(value, s) {
   const b = Buffer.from(String(s || ''));
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
-function payUrl(jobId) {
+// mode 'd' = จ่ายมัดจำ
+function payUrl(jobId, mode) {
+  if (mode === 'd') return `${WEB_URL}/api/pay?j=${jobId}&m=d&s=${sign('pay:' + jobId + ':d')}`;
   return `${WEB_URL}/api/pay?j=${jobId}&s=${sign('pay:' + jobId)}`;
+}
+
+// ยอดมัดจำตามแพ็กเกจ (เฉพาะงานที่ยังไม่ได้จ่ายเลย): รับปริญญา 500, งานแต่ง 1,000, งานบวช 1,000
+function depositOf(job) {
+  if (Number(job.paid || 0) > 0) return 0;
+  const n = String(job.status_notes || '');
+  const d = /รับปริญญา|ปริญญา/.test(n) ? 500 : /แต่ง/.test(n) ? 1000 : /บวช/.test(n) ? 1000 : 0;
+  const total = Number(job.total || 0);
+  return d > 0 && d < total ? d : 0;
 }
 
 // ---------- Supabase ----------
@@ -190,8 +201,9 @@ function decodeQr(buf) {
 }
 
 // ลิงก์รูป QR พร้อมเพย์ (ให้ LINE แสดงเป็นรูปในแชท)
-function qrImageUrl(jobId, amount) {
+function qrImageUrl(jobId, amount, mode) {
   if (!jobId) return `${WEB_URL}/api/qr-image`;
+  if (mode === 'd') return `${WEB_URL}/api/qr-image?j=${jobId}&m=d&a=${Math.round(amount || 0)}&s=${sign('qr:' + jobId + ':d')}`;
   return `${WEB_URL}/api/qr-image?j=${jobId}&a=${Math.round(amount || 0)}&s=${sign('qr:' + jobId)}`;
 }
 
@@ -201,7 +213,7 @@ function escapeHtml(s) {
 
 module.exports = {
   WEB_URL, PROMPTPAY_ID, BANK_ACC, BANK_NAME, ACC_NAME, NAVY, AMBER,
-  bangkokDate, thaiDateLong, baht, txt, remainOf, bookingNo,
+  bangkokDate, thaiDateLong, baht, txt, remainOf, depositOf, bookingNo,
   sign, checkSig, payUrl, sb, sbKey,
   pushAdmin, pushCustomer, replyCustomer, customerContent, customerProfile,
   promptPayPayload, escapeHtml,

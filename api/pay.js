@@ -32,10 +32,11 @@ module.exports = async (req, res) => {
   const s = (req.query && req.query.s) || '';
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
-  if (!j || !C.checkSig('pay:' + j, s)) return res.status(403).send(page('ลิงก์ไม่ถูกต้อง', '<div class="body"><p>ลิงก์ไม่ถูกต้องหรือหมดอายุ</p></div>'));
+  const dep = req.query && req.query.m === 'd';
+  if (!j || !C.checkSig('pay:' + j + (dep ? ':d' : ''), s)) return res.status(403).send(page('ลิงก์ไม่ถูกต้อง', '<div class="body"><p>ลิงก์ไม่ถูกต้องหรือหมดอายุ</p></div>'));
 
   try {
-    const rows = await C.sb(`jobs?select=id,title,date,time,total,paid,status&id=eq.${j}`);
+    const rows = await C.sb(`jobs?select=id,title,date,time,total,paid,status,status_notes&id=eq.${j}`);
     const job = rows && rows[0];
     if (!job) return res.status(404).send(page('ไม่พบข้อมูล', '<div class="body"><p>ไม่พบข้อมูลการจอง</p></div>'));
 
@@ -46,10 +47,12 @@ module.exports = async (req, res) => {
       return res.status(200).send(page('ชำระครบแล้ว', `${top}<div class="body"><div class="ok">ชำระเงินครบแล้ว ✓</div><p class="lbl">ขอบคุณที่ใช้บริการ I'M OIL PHOTO ครับ</p></div>`));
     }
 
-    const payload = C.promptPayPayload(C.PROMPTPAY_ID, remain);
+    const deposit = dep ? C.depositOf(job) : 0;
+    const amount = deposit || remain;
+    const payload = C.promptPayPayload(C.PROMPTPAY_ID, amount);
     const inner = `${top}<div class="body">
-<div class="lbl">ยอดที่ต้องชำระ</div>
-<div class="amt">${C.escapeHtml(C.baht(remain))}</div>
+<div class="lbl">${deposit ? 'ยอดมัดจำล็อกคิว' : 'ยอดที่ต้องชำระ'}</div>
+<div class="amt">${C.escapeHtml(C.baht(amount))}</div>${deposit ? `<div class="lbl" style="margin:-8px 0 14px">ราคาเต็ม ${C.escapeHtml(C.baht(remain))} • ส่วนที่เหลือชำระหน้างาน</div>` : ''}
 <div class="pp">THAI QR PAYMENT</div><br>
 <div class="qr"><img id="qr" alt="QR พร้อมเพย์"></div>
 <div class="bank">${C.escapeHtml(C.BANK_NAME)}<br><span class="acc" id="acc">${C.escapeHtml(C.BANK_ACC)}</span><br>${C.escapeHtml(C.ACC_NAME)}<br><button type="button" id="copy">คัดลอกเลขบัญชี</button></div>
@@ -62,7 +65,7 @@ document.getElementById('qr').src=q.createDataURL(8,2);
 document.getElementById('copy').onclick=function(){var t='${C.BANK_ACC.replace(/-/g, '')}';
 if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){document.getElementById('copy').textContent='คัดลอกแล้ว ✓'})}};
 }</script>`;
-    return res.status(200).send(page(`ชำระเงิน ${C.baht(remain)}`, inner));
+    return res.status(200).send(page(`ชำระเงิน ${C.baht(amount)}`, inner));
   } catch (err) {
     console.error(err);
     return res.status(500).send(page('ขัดข้อง', '<div class="body"><p>ระบบขัดข้อง ลองใหม่อีกครั้ง</p></div>'));

@@ -43,7 +43,9 @@ module.exports = async (req, res) => {
     const created = await api('/v2/bot/richmenu', { method: 'POST', body: JSON.stringify(menu), headers: { 'Content-Type': 'application/json' } });
     const id = created.richMenuId;
 
-    const img = await fetch(`${C.WEB_URL}/richmenu-customer.jpg?v=${Date.now()}`);
+    // ?img=ชื่อไฟล์ (เช่น richmenu-xmas-night.jpg) เปลี่ยนธีมได้ ถ้าไม่ใส่ใช้แบบปกติ
+    const imgName = /^richmenu-[a-z0-9-]+\.jpg$/.test(String((req.query && req.query.img) || '')) ? req.query.img : 'richmenu-customer.jpg';
+    const img = await fetch(`${C.WEB_URL}/${imgName}?v=${Date.now()}`);
     if (!img.ok) throw new Error('โหลดรูปเมนูไม่ได้ ' + img.status);
     const buf = Buffer.from(await img.arrayBuffer());
     await api(`/v2/bot/richmenu/${id}/content`, { method: 'POST', body: buf, headers: { 'Content-Type': 'image/jpeg' }, base: 'https://api-data.line.me' });

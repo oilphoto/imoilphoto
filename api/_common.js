@@ -1,4 +1,4 @@
-// v9 - link QR + QR image (2026-12-18)
+// v10 - supabase key fallback (2026-12-18)
 // โค้ดที่ใช้ร่วมกันของระบบ LINE (ทั้งบัญชีแจ้งเตือนและบัญชีลูกค้า)
 const crypto = require('crypto');
 
@@ -61,17 +61,31 @@ function payUrl(jobId) {
 function sbKey() {
   return process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY;
 }
-async function sb(path, { method = 'GET', body } = {}) {
+async function sbOnce(key, path, method, body) {
   const base = String(process.env.SUPABASE_URL || '').replace(/\/$/, '');
-  const headers = { apikey: sbKey() };
+  const headers = { apikey: key };
+  if (/^eyJ/.test(String(key))) headers.Authorization = `Bearer ${key}`;
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
     headers.Prefer = 'return=representation';
   }
   const r = await fetch(`${base}/rest/v1/${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-  const text = await r.text();
-  if (!r.ok) throw new Error(`Supabase ${r.status}: ${text}`);
-  return text ? JSON.parse(text) : null;
+  return { status: r.status, ok: r.ok, text: await r.text() };
+}
+async function sb(path, { method = 'GET', body } = {}) {
+  const keys = [process.env.SUPABASE_SERVICE_KEY, process.env.SUPABASE_KEY].filter(Boolean);
+  let last;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    for (const key of keys) {
+      last = await sbOnce(key, path, method, body);
+      if (last.ok) return last.text ? JSON.parse(last.text) : null;
+      // 401 = คีย์ใช้ไม่ได้ชั่วคราว ลองคีย์สำรอง / 5xx = Supabase ขัดข้อง ลองใหม่
+      if (last.status !== 401 && last.status < 500) break;
+    }
+    if (last.status !== 401 && last.status < 500) break;
+    await new Promise(r => setTimeout(r, 600));
+  }
+  throw new Error(`Supabase ${last.status}: ${last.text}`);
 }
 
 // ---------- LINE ----------

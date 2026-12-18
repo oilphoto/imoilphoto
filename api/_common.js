@@ -1,4 +1,4 @@
-// v8 - secret fixed (2026-12-18)
+// v9 - link QR + QR image (2026-12-18)
 // โค้ดที่ใช้ร่วมกันของระบบ LINE (ทั้งบัญชีแจ้งเตือนและบัญชีลูกค้า)
 const crypto = require('crypto');
 
@@ -133,6 +133,54 @@ function promptPayPayload(target, amount) {
   return p + crc.toString(16).toUpperCase().padStart(4, '0');
 }
 
+// ---------- QR ผูกคิว ----------
+const LINE_OA_ID = '@534yklyf';
+const LINK_RE = /K-([A-HJ-NP-Z2-9]{8})/;
+function findLinkCode(str) {
+  let s = String(str || '');
+  try { s += ' ' + decodeURIComponent(s); } catch (e) {}
+  const m = s.match(LINK_RE);
+  return m ? m[1] : null;
+}
+
+// อ่าน QR จากรูป (JPEG/PNG) คืนข้อความใน QR หรือ null
+function decodeQr(buf) {
+  const jsQR = require('jsqr');
+  let img = null;
+  try {
+    if (buf[0] === 0x89 && buf[1] === 0x50) {
+      const { PNG } = require('pngjs');
+      const p = PNG.sync.read(buf);
+      img = { data: p.data, width: p.width, height: p.height };
+    } else {
+      const jpeg = require('jpeg-js');
+      img = jpeg.decode(buf, { useTArray: true, maxResolutionInMP: 40, maxMemoryUsageInMB: 600 });
+    }
+  } catch (e) { return null; }
+  const tryRead = (data, w, h) => {
+    const r = jsQR(new Uint8ClampedArray(data.buffer, data.byteOffset, w * h * 4), w, h, { inversionAttempts: 'dontInvert' });
+    return r ? r.data : null;
+  };
+  let out = tryRead(img.data, img.width, img.height);
+  if (out) return out;
+  // ลองย่อครึ่งหนึ่ง (รูปใหญ่มากบางทีอ่านไม่ติด)
+  const w = img.width >> 1, h = img.height >> 1;
+  if (w < 200 || h < 200) return null;
+  const small = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const si = ((y * 2) * img.width + x * 2) * 4, di = (y * w + x) * 4;
+    small[di] = img.data[si]; small[di + 1] = img.data[si + 1]; small[di + 2] = img.data[si + 2]; small[di + 3] = 255;
+  }
+  const r = jsQR(small, w, h, { inversionAttempts: 'dontInvert' });
+  return r ? r.data : null;
+}
+
+// ลิงก์รูป QR พร้อมเพย์ (ให้ LINE แสดงเป็นรูปในแชท)
+function qrImageUrl(jobId, amount) {
+  if (!jobId) return `${WEB_URL}/api/qr-image`;
+  return `${WEB_URL}/api/qr-image?j=${jobId}&a=${Math.round(amount || 0)}&s=${sign('qr:' + jobId)}`;
+}
+
 function escapeHtml(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -142,5 +190,6 @@ module.exports = {
   bangkokDate, thaiDateLong, baht, txt, remainOf, bookingNo,
   sign, checkSig, payUrl, sb, sbKey,
   pushAdmin, pushCustomer, replyCustomer, customerContent, customerProfile,
-  promptPayPayload, escapeHtml
+  promptPayPayload, escapeHtml,
+  LINE_OA_ID, findLinkCode, decodeQr, qrImageUrl
 };

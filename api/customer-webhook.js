@@ -21,9 +21,9 @@ function textMsg(text, withMenu = true) {
 
 const HOW_TO_LINK =
   'ผูกการจองของคุณกับ LINE นี้ก่อนนะครับ 🙏\n\n' +
-  'พิมพ์ "เลขที่ใบจอง" ตามด้วย "เบอร์โทรที่ใช้จอง" ส่งมาในแชทนี้ เช่น\n' +
-  'INV-2026-0212 0891234567\n\n' +
-  '(เลขที่ใบจองอยู่มุมขวาบนของใบยืนยันการจอง)';
+  '📷 ง่ายสุด: ส่ง "รูปใบจอง" ที่ได้รับจากร้านมาในแชทนี้ได้เลย\n\n' +
+  'หรือพิมพ์ "เลขที่ใบจอง" ตามด้วย "เบอร์โทรที่ใช้จอง" เช่น\n' +
+  'INV-2026-0212 0891234567';
 
 function readRawBody(req) {
   return new Promise((resolve, reject) => {
@@ -137,7 +137,7 @@ function payMessage(job) {
           { type: 'text', text: 'ยอดที่ต้องชำระ', size: 'xs', color: '#64748b' },
           { type: 'text', text: C.baht(remain), size: '3xl', weight: 'bold', color: C.NAVY },
           { type: 'text', text: `${C.txt(job.title)} • ${C.thaiDateLong(job.date)}`, size: 'xs', color: '#64748b', wrap: true },
-          { type: 'text', text: 'โอนแล้วส่งรูปสลิปมาในแชทนี้ได้เลยครับ', size: 'xs', color: '#059669', wrap: true, margin: 'md' }
+          { type: 'text', text: 'กดค้างที่รูป QR ด้านบนเพื่อบันทึก แล้วสแกนในแอปธนาคาร โอนแล้วส่งรูปสลิปมาในแชทนี้ได้เลยครับ', size: 'xs', color: '#059669', wrap: true, margin: 'md' }
         ]
       },
       footer: {
@@ -176,15 +176,35 @@ async function tryLink(userId, text) {
   if (!ok) {
     return [textMsg('ขออภัยครับ ไม่พบการจองที่ตรงกับเลขที่ใบจองและเบอร์โทรนี้ 🙏\nลองตรวจสอบอีกครั้ง หรือกด "ติดต่อแอดมิน" ได้เลยครับ')];
   }
-  await C.sb(`jobs?id=eq.${id}`, { method: 'PATCH', body: { line_user_id: userId } });
+  return finishLink(userId, job);
+}
+
+async function finishLink(userId, job) {
+  if (job.line_user_id === userId) {
+    return [textMsg('การจองนี้ผูกกับ LINE ของคุณไว้แล้วครับ ✅', false), bookingsMessage([job], 'ข้อมูลการจองของคุณ')];
+  }
+  await C.sb(`jobs?id=eq.${job.id}`, { method: 'PATCH', body: { line_user_id: userId } });
   job.line_user_id = userId;
   const profile = await C.customerProfile(userId);
   C.pushAdmin([{ type: 'text', text: `🔗 ลูกค้าผูก LINE แล้ว\n${job.title} (${C.bookingNo(job)})\nชื่อ LINE: ${profile.displayName || '-'}` }]).catch(() => {});
   return [textMsg(`ผูกการจองเรียบร้อยแล้วครับ ✅\nต่อไปกด "คิวของฉัน" ที่เมนูด้านล่างเพื่อดูข้อมูลได้ตลอดเลยครับ`, false), bookingsMessage([job], 'ข้อมูลการจองของคุณ')];
 }
 
+// ผูกคิวด้วยรหัสจาก QR ในใบจอง (K-XXXXXXXX)
+async function linkByCode(userId, code) {
+  const rows = await C.sb(`jobs?select=*&link_code=eq.${encodeURIComponent(code)}`);
+  const job = rows && rows[0];
+  if (!job || job.status === 'DayOff') {
+    return [textMsg('ขออภัยครับ QR ในใบจองนี้ใช้ไม่ได้แล้ว 🙏\nพิมพ์เลขที่ใบจองตามด้วยเบอร์โทรแทนได้เลยครับ เช่น\nINV-2026-0212 0891234567')];
+  }
+  return finishLink(userId, job);
+}
+
 async function handleText(ev, userId) {
   const text = String(ev.message.text || '').trim();
+
+  const code = C.findLinkCode(text);
+  if (code) return linkByCode(userId, code);
 
   const linked = await tryLink(userId, text);
   if (linked) return linked;
@@ -197,10 +217,22 @@ async function handleText(ev, userId) {
 
   if (/จ่ายเงิน|สแกน|โอนเงิน|ชำระ|qr/i.test(text)) {
     const jobs = await jobsOfUser(userId);
-    if (!jobs.length) return [textMsg(HOW_TO_LINK)];
+    if (!jobs.length) {
+      const url = C.qrImageUrl(null);
+      return [
+        { type: 'image', originalContentUrl: url, previewImageUrl: url },
+        textMsg(`QR พร้อมเพย์ I'M OIL PHOTO 💳\nกดค้างที่รูปเพื่อบันทึก แล้วสแกนในแอปธนาคาร (กรอกยอดเอง)\n\n${C.BANK_NAME}\n${C.BANK_ACC}\n${C.ACC_NAME}\n\n💡 ส่งรูปใบจองหรือพิมพ์เลขที่ใบจอง + เบอร์โทร มาในแชทนี้ ครั้งต่อไปจะได้ QR ที่ใส่ยอดให้อัตโนมัติครับ`)
+      ];
+    }
     const unpaid = jobs.filter(j => C.remainOf(j) > 0);
     if (!unpaid.length) return [textMsg('ตอนนี้ไม่มียอดค้างชำระครับ ✅ ขอบคุณมากครับ')];
-    return unpaid.slice(0, 3).map(payMessage);
+    const msgs = [];
+    unpaid.slice(0, 2).forEach(j => {
+      const url = C.qrImageUrl(j.id, C.remainOf(j));
+      msgs.push({ type: 'image', originalContentUrl: url, previewImageUrl: url });
+      msgs.push(payMessage(j));
+    });
+    return msgs;
   }
 
   if (/ส่งสลิป|สลิป/.test(text)) {
@@ -224,11 +256,18 @@ async function handleText(ev, userId) {
 }
 
 async function handleImage(ev, userId) {
+  const { type, buf } = await C.customerContent(ev.message.id);
+
+  // รูปใบจองที่มี QR ผูกคิว → ผูกคิวให้อัตโนมัติ
+  let qrText = null;
+  try { qrText = C.decodeQr(buf); } catch (e) { console.error('qr decode', e); }
+  const code = C.findLinkCode(qrText);
+  if (code) return linkByCode(userId, code);
+
   const jobs = await jobsOfUser(userId);
-  if (!jobs.length) return [textMsg('ได้รับรูปแล้วครับ 🙏 แต่ยังไม่ได้ผูกการจองกับ LINE นี้\n\n' + HOW_TO_LINK)];
+  if (!jobs.length) return [textMsg('ได้รับรูปแล้วครับ 🙏 แต่ยังไม่ได้ผูกการจองกับ LINE นี้\n\nส่ง "รูปใบจอง" ที่ได้รับ หรือพิมพ์เลขที่ใบจองตามด้วยเบอร์โทร เช่น\nINV-2026-0212 0891234567')];
   const job = jobs.find(j => C.remainOf(j) > 0) || jobs[0];
 
-  const { type, buf } = await C.customerContent(ev.message.id);
   if (buf.length > 4 * 1024 * 1024) return [textMsg('รูปมีขนาดใหญ่เกินไปครับ ลองส่งใหม่อีกครั้งนะครับ')];
 
   const [slip] = await C.sb('slips', {

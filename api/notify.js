@@ -54,11 +54,9 @@ function typeColor(pkg) {
   return '#059669';
 }
 
+// ใช้คีย์ฝั่งเซิร์ฟเวอร์ (ตาราง jobs ล็อกไว้ อ่านด้วยคีย์สาธารณะไม่ได้)
 async function supabase(query) {
-  const base = String(process.env.SUPABASE_URL || '').replace(/\/$/, '');
-  const r = await fetch(`${base}/rest/v1/jobs?${query}`, { headers: { apikey: process.env.SUPABASE_KEY } });
-  if (!r.ok) throw new Error(`Supabase ${r.status}: ${await r.text()}`);
-  return r.json();
+  return (await require('./_common').sb(`jobs?${query}`)) || [];
 }
 
 async function pushLine(messages) {

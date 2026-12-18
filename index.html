@@ -1015,9 +1015,39 @@
             return `<span class="text-[10px] bg-slate-900 text-slate-500 px-2 py-0.5 rounded">ผ่านมาแล้ว</span>`;
         }
 
+        // ---------- ล็อกเว็บ: ใส่รหัสครั้งแรกครั้งเดียวต่อเครื่อง (เครื่องจะจำไว้) ----------
+        const ADMIN_EMAIL = 'oilshop8820@gmail.com';
+        async function ensureUnlocked() {
+            const { data } = await supabaseClient.auth.getSession();
+            if (data && data.session) return;
+            const box = document.getElementById('lockScreen');
+            const form = document.getElementById('lockForm');
+            const input = document.getElementById('lockPassword');
+            const err = document.getElementById('lockError');
+            const btn = document.getElementById('lockSubmit');
+            box.classList.remove('hidden');
+            box.classList.add('flex');
+            setTimeout(() => input.focus(), 50);
+            await new Promise(resolve => {
+                form.onsubmit = async (e) => {
+                    e.preventDefault();
+                    err.textContent = '';
+                    btn.disabled = true; btn.textContent = 'กำลังตรวจสอบ...';
+                    const { error } = await supabaseClient.auth.signInWithPassword({ email: ADMIN_EMAIL, password: input.value });
+                    btn.disabled = false; btn.textContent = 'เข้าใช้งาน';
+                    if (error) { err.textContent = 'รหัสไม่ถูกต้อง ลองใหม่อีกครั้ง'; input.select(); return; }
+                    input.value = '';
+                    box.classList.add('hidden');
+                    box.classList.remove('flex');
+                    resolve();
+                };
+            });
+        }
+
         async function initSystem() {
             try {
                 supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                await ensureUnlocked();
                 
                 const savedGoal = localStorage.getItem('oilphoto_monthly_goal');
                 if (savedGoal) document.getElementById('monthlyGoalInput').value = savedGoal;
@@ -2221,5 +2251,18 @@
             }
         }
     </script>
+
+    <!-- 🔒 หน้าล็อก (ขึ้นครั้งแรกครั้งเดียวต่อเครื่อง) -->
+    <div id="lockScreen" class="hidden fixed inset-0 z-[9999] bg-[#0a192f] items-center justify-center p-6">
+        <form id="lockForm" class="w-full max-w-xs text-center space-y-4" autocomplete="on">
+            <div class="text-amber-400 font-black tracking-wider text-sm">I'M OIL PHOTO</div>
+            <div class="text-white text-xl font-bold">ใส่รหัสเพื่อเข้าใช้งาน</div>
+            <div class="text-slate-400 text-xs">ใส่ครั้งเดียว เครื่องนี้จะจำไว้</div>
+            <input type="email" value="oilshop8820@gmail.com" autocomplete="username" class="hidden" readonly>
+            <input id="lockPassword" type="password" autocomplete="current-password" required placeholder="รหัสผ่าน" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-center text-slate-100 text-lg focus:outline-none focus:border-amber-500">
+            <div id="lockError" class="text-rose-400 text-xs min-h-[1rem]"></div>
+            <button id="lockSubmit" type="submit" class="w-full bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black py-3 rounded-xl">เข้าใช้งาน</button>
+        </form>
+    </div>
 </body>
 </html>

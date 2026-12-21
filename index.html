@@ -127,13 +127,14 @@
         .ap-title span{color:#fbbf24}
         .ap-legend{display:flex;gap:22px;margin:24px 0 16px;font-size:22px;font-weight:600}
         .ap-legend i{display:inline-block;width:20px;height:20px;border-radius:6px;margin-right:8px;vertical-align:-3px}
-        .ap-cal{background:#fff;border-radius:28px;padding:20px;display:grid;grid-template-columns:repeat(7,1fr);gap:10px;box-shadow:0 30px 60px rgba(0,0,0,.5)}
+        .ap-cal{flex:1;background:#fff;border-radius:28px;padding:20px;display:grid;grid-template-columns:repeat(7,1fr);gap:10px;box-shadow:0 30px 60px rgba(0,0,0,.5)}
         .ap-cal+.ap-mt{margin-top:26px}
         .ap-mt{font-family:'Kanit','Anuphan',sans-serif;font-weight:700;font-size:34px;margin:0 0 12px 6px}
+        .ap-cal + .ap-mt{margin-top:26px}
         .ap-dh{text-align:center;font-weight:600;font-size:22px;color:#1e3a8a;padding:4px 0}
         .ap-dh.sun{color:#dc2626}
-        .ap-c{border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:118px}
-        .ap-sm .ap-c{height:82px;border-radius:12px}
+        .ap-c{border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:70px}
+        .ap-sm .ap-c{min-height:56px;border-radius:12px}
         .ap-n{font-family:'Kanit','Anuphan',sans-serif;font-weight:700;font-size:44px;line-height:1}
         .ap-sm .ap-n{font-size:34px}
         .ap-l{font-size:18px;font-weight:600}
@@ -2683,7 +2684,8 @@
             if (key === today) cls += ' ap-today';
             h += `<div class="ap-c ${cls}"><div class="ap-n">${d}</div><div class="ap-l">${lab}</div></div>`;
         }
-        return `<div class="ap-cal ${small ? 'ap-sm' : ''}">${h}</div>`;
+        const weeks = Math.ceil((first + total) / 7);
+        return `<div class="ap-cal ${small ? 'ap-sm' : ''}" style="grid-template-rows:auto repeat(${weeks},1fr)">${h}</div>`;
     }
 
     function renderAvailPoster() {
@@ -2705,7 +2707,7 @@
             ${body}
             <div class="ap-ft"><div class="ap-qr"><img src="${qr}"></div><div><h2>ทักจองคิวได้เลย 📸</h2><div class="ap-id">LINE @534yklyf</div><p>สแกน QR หรือแอดไลน์ • ตอบไว ยืนยันคิวทันที</p></div></div>`;
         const poster = document.getElementById('apPoster');
-        poster.style.minHeight = apCount === 1 ? '1350px' : '1920px';
+        poster.style.height = apCount === 1 ? '1350px' : '1920px';
         document.getElementById('apPreviewBox').style.height = (poster.offsetHeight * 0.5) + 'px';
         document.getElementById('apMonthLabel').innerText = `${BC_MONTHS[apMonth - 1]} ${apYear + 543}`;
         ['apBtn1', 'apBtn2'].forEach((id, i) => {

@@ -76,47 +76,57 @@
         }
     </style>
     <style>
-        /* ===== 📅 ปฏิทินรวม (Big Calendar) ===== */
-        .bc-wrap{background:#fff;border-radius:18px;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.45);color:#0f172a}
-        .bc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-        .bc-dh{font-weight:600;font-size:14px;text-align:center;padding:4px 0 6px;border-bottom:2px solid #1e3a8a;color:#1e3a8a}
-        .bc-dh.sun{color:#ef4444;border-color:#ef4444}
-        .bc-cell{position:relative;min-height:118px;border:1px solid #eef2f7;border-radius:10px;padding:6px 8px 6px 11px;background:#fff;overflow:hidden;display:flex;flex-direction:column;transition:background .15s}
-        .bc-cell:hover{background:#fafcff}
-        .bc-cell.empty{background:#f8fafc;border-color:#f1f5f9}
-        .bc-cell.has:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:#f59e0b}
-        .bc-cell.off{background:repeating-linear-gradient(135deg,#f8fafc 0 8px,#eef2f7 8px 16px)}
-        .bc-cell.today{outline:3px solid #ef4444;outline-offset:-3px}
-        .bc-cell.drop{background:#fef3c7;outline:2px dashed #f59e0b;outline-offset:-2px}
-        .bc-cell.past .bc-n{opacity:.55}
-        .bc-badge{position:absolute;top:0;right:0;background:#ef4444;color:#fff;font-size:11px;font-weight:600;padding:2px 8px;border-bottom-left-radius:8px}
-        .bc-head{display:flex;align-items:baseline;gap:5px;padding-right:26px}
-        .bc-n{font-weight:700;font-size:26px;line-height:1;color:#1e3a8a}
-        .bc-n.red{color:#ef4444}
-        .bc-lun{font-size:11px;color:#a3aab5;white-space:nowrap}
-        .bc-lun .pra{color:#e11d48}
-        .bc-zh{position:absolute;top:7px;right:9px;font-size:11px;color:#a3aab5}
-        .bc-today .bc-zh{display:none}
-        .bc-hol{font-size:11.5px;font-weight:600;color:#ef4444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-        .bc-items{display:flex;flex-direction:column;gap:3px;margin-top:4px}
-        .bc-tag{font-size:12.5px;font-weight:600;border-radius:6px;padding:2px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+        /* ===== 📅 ปฏิทินรวม (Big Calendar • สไตล์ปฏิทินไทย พื้นขาว) ===== */
+        body.bc-light{background:#fff !important}
+        body.bc-light main{color:#1e2a78}
+        .bc-btn{border:1.5px solid #1e2a78;color:#1e2a78;background:#fff;border-radius:10px;padding:6px 14px;font-weight:600;font-size:15px;cursor:pointer;white-space:nowrap}
+        .bc-btn:hover{background:#eef2ff}
+        .bc-act{border-radius:10px;padding:8px 14px;font-weight:600;font-size:14px;color:#fff;cursor:pointer;white-space:nowrap}
+        .bc-act.navy{background:#1e2a78}.bc-act.red{background:#c62828}
+        .bc-title{font-weight:700;font-size:44px;line-height:1;color:#1e2a78}
+        .bc-title span{color:#c62828}
+        .bc-yr{font-size:14px;line-height:1.25;color:#1e2a78}.bc-yr small{color:#c62828;font-size:12px}
+        .bc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:6px}
+        .bc-dh{text-align:center;font-weight:600;font-size:16px;border-bottom:4px solid #1e2a78;color:#1e2a78;padding-bottom:3px}
+        .bc-dh i{font-style:normal;font-size:13px;margin-left:4px}
+        .bc-dh.sun{color:#c62828;border-color:#c62828}.bc-dh.sat{color:#1d4ed8;border-color:#1d4ed8}
+        .bc-cell{position:relative;min-height:128px;margin-top:6px;border:1.5px solid #e5e7eb;border-radius:6px;padding:8px 8px 6px;background:#fff;display:flex;flex-direction:column;align-items:center;overflow:hidden}
+        .bc-cell:hover{border-color:#c7cdf5}
+        .bc-cell.empty{background:#f3f4f6;border-color:#eceef1}
+        .bc-cell.off{background:repeating-linear-gradient(135deg,#fff 0 8px,#f3f4f6 8px 16px)}
+        .bc-cell.today{border:3px solid #c62828;background:#fff7f7}
+        .bc-cell.drop{background:#fef3c7;border:2px dashed #f59e0b}
+        .bc-badge{position:absolute;top:-1px;left:-1px;background:#c62828;color:#fff;font-size:12px;font-weight:600;padding:1px 8px;border-radius:4px 0 6px 0}
+        .bc-n{font-weight:700;font-size:40px;line-height:1.05;color:#1e2a78}
+        .bc-n.red{color:#c62828}.bc-n.sat{color:#1d4ed8}
+        .bc-cell.past .bc-n{opacity:.5}
+        .bc-zh{position:absolute;top:8px;right:8px;font-size:13px;line-height:1.1;writing-mode:vertical-rl;color:#1e2a78;opacity:.7}
+        .bc-zh.red{color:#c62828}
+        .bc-lun{font-size:13px;color:#1e2a78;width:100%;text-align:center;border-bottom:1.5px dashed #d1d5db;padding-bottom:3px;white-space:nowrap}
+        .bc-lun .pra{color:#c62828}
+        .bc-hol{font-size:12.5px;color:#c62828;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-align:center}
+        .bc-hol+.bc-lun{border-bottom:1.5px dashed #d1d5db}
+        .bc-items{width:100%;margin-top:auto;padding-top:4px;display:flex;flex-direction:column;gap:3px}
+        .bc-tag{font-size:12.5px;font-weight:600;border-radius:5px;padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:4px solid;cursor:pointer}
         .bc-tag.job{cursor:grab}
-        .bc-tag.g{background:#fef3c7;color:#92400e}.bc-tag.w{background:#fce7f3;color:#9d174d}.bc-tag.b{background:#ffedd5;color:#9a3412}
-        .bc-tag.o{background:#dcfce7;color:#166534}.bc-tag.x{background:#fee2e2;color:#991b1b;text-decoration:line-through}
-        .bc-tag.note{background:#e0f2fe;color:#075985}.bc-tag.offt{background:#e2e8f0;color:#475569;cursor:default}
+        .bc-tag.g{background:#fff7d6;color:#7c4a03;border-color:#f59e0b}
+        .bc-tag.w{background:#fde8f1;color:#9d174d;border-color:#ec4899}
+        .bc-tag.b{background:#ffedd5;color:#9a3412;border-color:#f97316}
+        .bc-tag.o{background:#dcfce7;color:#166534;border-color:#22c55e}
+        .bc-tag.x{background:#fee2e2;color:#991b1b;border-color:#ef4444;text-decoration:line-through}
+        .bc-tag.note{background:#e8f1ff;color:#1e40af;border-color:#3b82f6}
+        .bc-tag.offt{background:#eceff3;color:#4b5563;border-color:#9ca3af;cursor:default}
         .bc-input{width:100%;margin-top:4px;border:2px solid #0ea5e9;border-radius:6px;padding:3px 6px;font-size:12.5px;outline:none;color:#0f172a;background:#fff}
-        .bc-tip{position:fixed;z-index:60;width:290px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.55;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+        .bc-tip{position:fixed;z-index:60;width:290px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.55;box-shadow:0 18px 40px rgba(0,0,0,.35)}
         .bc-tip h3{color:#fbbf24;font-weight:700;font-size:16px}
-        .bc-tip .acts{display:flex;gap:6px;margin-top:8px}
-        .bc-tip .acts a,.bc-tip .acts button{flex:1;text-align:center;background:#1e293b;border-radius:8px;padding:5px 0;font-weight:600;color:#e2e8f0;cursor:pointer}
-        .bc-tip .acts a:hover,.bc-tip .acts button:hover{background:#334155}
-        .bc-stat{background:#fff;border-radius:14px;padding:10px 16px;min-width:150px;color:#0f172a;box-shadow:0 8px 24px rgba(0,0,0,.35)}
-        .bc-stat .l{font-size:12px;color:#64748b}.bc-stat .v{font-weight:700;font-size:22px;line-height:1.2}
-        .bc-sw{width:36px;height:20px;border-radius:999px;background:#475569;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+        .bc-foot{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:#6b7280;align-items:center}
+        .bc-foot i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+        .bc-foot b{color:#1e2a78}
+        .bc-sw{width:36px;height:20px;border-radius:999px;background:#cbd5e1;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0;display:inline-block;vertical-align:middle}
         .bc-sw:after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s}
-        .bc-sw.on{background:#f59e0b}.bc-sw.on:after{left:18px}
+        .bc-sw.on{background:#1e2a78}.bc-sw.on:after{left:18px}
         .bc-hidelunar .bc-lun,.bc-hidelunar .bc-zh{display:none}
-        @media (max-width:767px){.bc-cell{min-height:84px;padding:4px 4px 4px 7px}.bc-n{font-size:18px}.bc-lun,.bc-zh{display:none}.bc-tag{font-size:10.5px;padding:1px 4px}.bc-hol{font-size:9.5px}.bc-dh{font-size:11px}}
+        @media (max-width:767px){.bc-title{font-size:26px}.bc-cell{min-height:86px;padding:4px 3px}.bc-n{font-size:20px}.bc-lun,.bc-zh{display:none}.bc-tag{font-size:10px;padding:1px 3px;border-left-width:3px}.bc-hol{font-size:9px}.bc-dh{font-size:11px}.bc-dh i{display:none}.bc-badge{font-size:9px;padding:0 4px}}
 
         /* ===== 📸 โปสเตอร์วันว่างสำหรับลูกค้า ===== */
         .ap-poster{width:1080px;background:radial-gradient(ellipse at 50% 0%,#1e3a6e,#0a192f 60%);font-family:'Anuphan',sans-serif;color:#fff;padding:48px 50px;display:flex;flex-direction:column}
@@ -362,32 +372,29 @@
         <!-- ========================================================================= -->
         <!-- 📅 TAB: ปฏิทินรวม (คิวงาน + โน้ตส่วนตัว + ข้างขึ้นข้างแรม/วันจีน/วันหยุด) -->
         <!-- ========================================================================= -->
-        <div id="tabView-calendar" class="space-y-4 tab-animate hidden no-print">
+        <div id="tabView-calendar" class="space-y-3 tab-animate hidden no-print">
             <div class="flex flex-wrap items-center gap-3">
-                <button type="button" onclick="bcShiftMonth(-1)" class="bg-slate-900 border border-slate-700 hover:border-amber-500 text-slate-200 w-10 h-10 rounded-xl cursor-pointer"><i class="fa-solid fa-chevron-left"></i></button>
-                <h2 class="text-2xl md:text-3xl font-bold text-white min-w-[220px] text-center"><span id="bcMonthName">-</span> <span id="bcYearName" class="text-amber-400">-</span></h2>
-                <button type="button" onclick="bcShiftMonth(1)" class="bg-slate-900 border border-slate-700 hover:border-amber-500 text-slate-200 w-10 h-10 rounded-xl cursor-pointer"><i class="fa-solid fa-chevron-right"></i></button>
-                <button type="button" onclick="bcGoToday()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold px-4 h-10 rounded-xl cursor-pointer">วันนี้</button>
-                <div class="flex-1"></div>
-                <button type="button" onclick="openAvailPoster()" class="bg-slate-900 hover:bg-slate-800 text-emerald-400 border border-emerald-500/30 text-xs font-bold px-4 h-10 rounded-xl cursor-pointer flex items-center gap-2"><i class="fa-solid fa-camera"></i> แคปวันว่างให้ลูกค้า</button>
-                <label class="flex items-center gap-2 text-xs text-slate-400 select-none cursor-pointer" onclick="bcToggleLunar()">ข้างขึ้นข้างแรม &amp; วันจีน <span id="bcLunarSw" class="bc-sw on"></span></label>
+                <button type="button" onclick="bcShiftMonth(-1)" class="bc-btn" id="bcPrevBtn">‹</button>
+                <div class="flex-1 flex items-end justify-center gap-3 min-w-[240px]">
+                    <div class="bc-title"><span id="bcMonthName" style="color:#1e2a78">-</span> <span id="bcYearName">-</span></div>
+                    <div class="bc-yr" id="bcYearInfo"></div>
+                </div>
+                <button type="button" onclick="bcAddNoteQuick()" class="bc-act navy">+ โน้ต</button>
+                <button type="button" onclick="jumpToNewJobForm()" class="bc-act red">+ ลงคิวงาน</button>
+                <button type="button" onclick="bcShiftMonth(1)" class="bc-btn" id="bcNextBtn">›</button>
             </div>
-            <div class="flex flex-wrap gap-3">
-                <div class="bc-stat"><div class="l">งานเดือนนี้</div><div class="v" id="bcStatJobs">-</div></div>
-                <div class="bc-stat"><div class="l">วันว่าง (ตั้งแต่วันนี้)</div><div class="v" id="bcStatFree">-</div></div>
-                <div class="bc-stat"><div class="l">ค้างรับเดือนนี้</div><div class="v text-rose-500" id="bcStatDue">-</div></div>
-            </div>
-            <div class="bc-wrap" id="bcWrap"><div class="bc-grid" id="bcGrid"></div></div>
-            <div class="flex flex-wrap items-center gap-4 text-xs text-slate-400">
-                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-amber-500"></span>รับปริญญา</span>
-                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-pink-500"></span>งานแต่ง</span>
-                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-orange-500"></span>งานบวช</span>
-                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-emerald-500"></span>งานอื่นๆ</span>
-                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-red-500"></span>ปิดงานแล้ว</span>
-                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-sky-500"></span>โน้ตส่วนตัว</span>
-                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-slate-400"></span>ไม่รับงาน</span>
+            <div id="bcWrap"><div class="bc-grid" id="bcGrid"></div></div>
+            <div class="bc-foot">
+                <span><i style="background:#f59e0b"></i>รับปริญญา</span><span><i style="background:#ec4899"></i>งานแต่ง</span><span><i style="background:#f97316"></i>งานบวช</span><span><i style="background:#22c55e"></i>งานอื่นๆ</span><span><i style="background:#3b82f6"></i>โน้ตส่วนตัว</span><span><i style="background:#9ca3af"></i>ไม่รับงาน</span>
                 <span class="flex-1"></span>
-                <span>ดับเบิลคลิกช่องวัน = พิมพ์โน้ต • คลิกโน้ต = แก้/ลบ • ลากคิวงานไปวันอื่น = เลื่อนวัน</span>
+                <span>เดือนนี้ <b id="bcStatJobs">-</b> • ว่าง <b id="bcStatFree">-</b> • ค้างรับ <b id="bcStatDue" style="color:#c62828">-</b></span>
+            </div>
+            <div class="bc-foot">
+                <button type="button" onclick="bcGoToday()" class="bc-btn" style="font-size:13px;padding:4px 12px">วันนี้</button>
+                <button type="button" onclick="openAvailPoster()" class="bc-btn" style="font-size:13px;padding:4px 12px;border-color:#16a34a;color:#16a34a"><i class="fa-solid fa-camera"></i> แคปวันว่างให้ลูกค้า</button>
+                <label class="flex items-center gap-2 select-none cursor-pointer" onclick="bcToggleLunar()">ข้างขึ้นข้างแรม &amp; วันจีน <span id="bcLunarSw" class="bc-sw on"></span></label>
+                <span class="flex-1"></span>
+                <span>ดับเบิลคลิกช่องวัน = พิมพ์โน้ต • คลิกโน้ต = แก้/ลบ • ลากคิวไปวันอื่น = เลื่อนวัน</span>
             </div>
         </div>
 
@@ -1032,6 +1039,7 @@
                 }
             });
 
+            document.body.classList.toggle('bc-light', tabName === 'calendar');
             if (tabName === 'calendar' && typeof renderBigCalendar === 'function') renderBigCalendar();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -2401,6 +2409,7 @@
     // =====================================================================
     const BC_MONTHS = ["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
     const BC_DOW = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+    const BC_MONTHS_SHORT = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
     const LINE_ADD_URL = 'https://line.me/R/ti/p/%40534yklyf';
 
     // วันเริ่มเดือนจันทรคติ (ขึ้น 1 ค่ำ) ตามปฏิทินหลวง — ใช้คำนวณข้างขึ้นข้างแรม/วันพระ
@@ -2486,10 +2495,27 @@
         renderBigCalendar();
     }
 
+    const BC_ANIMAL = { '子':'鼠','丑':'牛','寅':'虎','卯':'兔','辰':'龍','巳':'蛇','午':'馬','未':'羊','申':'猴','酉':'雞','戌':'狗','亥':'豬' };
+    const BC_THAI_YEAR = ['ชวด','ฉลู','ขาล','เถาะ','มะโรง','มะเส็ง','มะเมีย','มะแม','วอก','ระกา','จอ','กุน'];
+    function bcYearInfo(y, m) {
+        let zhMonth = '', animal = '';
+        try {
+            const dt = new Date(y, m - 1, 15);
+            zhMonth = new Intl.DateTimeFormat('zh-u-ca-chinese', { month: 'long' }).format(dt).replace(/[0-9]/g, '');
+            const yn = new Intl.DateTimeFormat('zh-u-ca-chinese', { year: 'numeric' }).formatToParts(dt).find(p => p.type === 'yearName');
+            if (yn) animal = (BC_ANIMAL[yn.value.slice(-1)] || '') + '年';
+        } catch (e) {}
+        return `ปี${BC_THAI_YEAR[((y - 4) % 12 + 12) % 12]}<br><small>${zhMonth}${zhMonth && animal ? ' · ' : ''}${animal}</small>`;
+    }
+
     function renderBigCalendar() {
         const grid = document.getElementById('bcGrid'); if (!grid) return;
+        const prevM = bcMonth === 1 ? 12 : bcMonth - 1, nextM = bcMonth === 12 ? 1 : bcMonth + 1;
+        document.getElementById('bcPrevBtn').innerText = '‹ ' + BC_MONTHS_SHORT[prevM - 1];
+        document.getElementById('bcNextBtn').innerText = BC_MONTHS_SHORT[nextM - 1] + ' ›';
         document.getElementById('bcMonthName').innerText = BC_MONTHS[bcMonth - 1];
         document.getElementById('bcYearName').innerText = bcYear + 543;
+        document.getElementById('bcYearInfo').innerHTML = bcYearInfo(bcYear, bcMonth);
         document.getElementById('bcLunarSw').classList.toggle('on', bcShowLunar);
         document.getElementById('bcWrap').classList.toggle('bc-hidelunar', !bcShowLunar);
 
@@ -2501,7 +2527,8 @@
         const first = new Date(bcYear, bcMonth - 1, 1).getDay();
         const total = new Date(bcYear, bcMonth, 0).getDate();
 
-        let html = BC_DOW.map((d, i) => `<div class="bc-dh ${i === 0 ? 'sun' : ''}">${d}</div>`).join('');
+        let html = [['อาทิตย์','日','sun'],['จันทร์','一',''],['อังคาร','二',''],['พุธ','三',''],['พฤหัสบดี','四',''],['ศุกร์','五',''],['เสาร์','六','sat']]
+            .map(x => `<div class="bc-dh ${x[2]}">${x[0]}<i>${x[1]}</i></div>`).join('');
         let freeDays = 0;
         for (let i = 0; i < first; i++) html += '<div class="bc-cell empty"></div>';
         for (let d = 1; d <= total; d++) {
@@ -2514,22 +2541,24 @@
             const lun = bcLunar(key);
             if (key >= today && !dJobs.length && !dOff) freeDays++;
             const cls = ['bc-cell'];
-            if (dOff) cls.push('off'); else if (dJobs.length) cls.push('has');
-            if (key === today) cls.push('today', 'bc-today');
+            if (dOff) cls.push('off');
+            if (key === today) cls.push('today');
             if (key < today) cls.push('past');
+            const nc = (dow === 0 || hol) ? 'red' : (dow === 6 ? 'sat' : '');
             let items = '';
             if (dOff) items += `<div class="bc-tag offt" title="${escapeHtml(dOff.status_notes || 'ไม่รับงาน')}">✈️ ไม่รับงาน${dOff.status_notes ? ' • ' + escapeHtml(dOff.status_notes) : ''}</div>`;
             dJobs.forEach(j => {
                 const c = bcJobClass(j);
-                const time = j.time && j.time !== 'ทั้งวัน' ? ' ' + escapeHtml(j.time) : (j.time === 'ทั้งวัน' ? ' ทั้งวัน' : '');
+                const time = j.time ? ' ' + escapeHtml(j.time) : '';
                 items += `<div class="bc-tag job ${c}" draggable="true" data-job="${j.id}">${bcJobIcon(c)} ${escapeHtml(j.title || '-')}${time}</div>`;
             });
             dNotes.forEach(n => { items += `<div class="bc-tag note" data-note="${n.id}">📝 ${escapeHtml(n.text)}</div>`; });
+            const lunHtml = lun ? `<div class="bc-lun">${lun.pra ? '<span class="pra">✿</span> ' : ''}${lun.label}</div>` : '';
             html += `<div class="${cls.join(' ')}" data-date="${key}">` +
                 (key === today ? '<div class="bc-badge">วันนี้</div>' : '') +
-                `<span class="bc-zh">${bcChinese(bcYear, bcMonth, d)}</span>` +
-                `<div class="bc-head"><span class="bc-n ${dow === 0 || hol ? 'red' : ''}">${d}</span>${lun ? `<span class="bc-lun">${lun.pra ? '<span class="pra">✿</span> ' : ''}${lun.label}</span>` : ''}</div>` +
-                (hol ? `<div class="bc-hol">${hol}</div>` : '') +
+                `<div class="bc-zh ${nc === 'red' ? 'red' : ''}">${bcChinese(bcYear, bcMonth, d)}</div>` +
+                `<div class="bc-n ${nc}">${d}</div>` +
+                (hol ? `<div class="bc-hol">${hol}</div>` : lunHtml) +
                 `<div class="bc-items">${items}</div></div>`;
         }
         const rest = (7 - ((first + total) % 7)) % 7;
@@ -2540,6 +2569,15 @@
         document.getElementById('bcStatJobs').innerText = `${jobs.length} งาน`;
         document.getElementById('bcStatFree').innerText = `${freeDays} วัน`;
         document.getElementById('bcStatDue').innerText = '฿' + due.toLocaleString('th-TH');
+    }
+
+    function bcAddNoteQuick() {
+        const today = getTodayFormatted();
+        const cell = document.querySelector(`#bcGrid .bc-cell[data-date="${today}"]`) || document.querySelector('#bcGrid .bc-cell[data-date]');
+        if (!cell) return;
+        cell.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        bcEditNote(cell.querySelector('.bc-items'), null, cell.dataset.date, true);
+        showToast('พิมพ์โน้ตแล้วกด Enter (ถ้าจะลงวันอื่น ดับเบิลคลิกที่ช่องวันนั้นแทน)');
     }
 
     // ---------- การโต้ตอบในปฏิทิน ----------

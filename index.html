@@ -2392,7 +2392,8 @@
                         <button type="button" id="apBtn2" onclick="apSetCount(2)" class="py-2 rounded-lg font-bold cursor-pointer">2 เดือน</button>
                     </div>
                 </div>
-                <button type="button" onclick="downloadAvailPoster()" class="w-full bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black py-3 rounded-xl cursor-pointer"><i class="fa-solid fa-download"></i> โหลดรูป PNG</button>
+                <button type="button" onclick="downloadAvailPoster('jpeg')" class="w-full bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black py-3 rounded-xl cursor-pointer"><i class="fa-solid fa-download"></i> โหลดรูป JPEG</button>
+                <button type="button" onclick="downloadAvailPoster('png')" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2 rounded-xl cursor-pointer text-sm"><i class="fa-solid fa-download"></i> โหลดรูป PNG (ไฟล์ใหญ่ ชัดสุด)</button>
                 <p class="text-[11px] text-slate-500 leading-relaxed">รูปไม่มีชื่อลูกค้า แสดงแค่วันว่าง / เต็ม วันที่ผ่านไปแล้วจะจางลง<br>1 เดือน = ขนาด 4:5 (โพสต์/LINE) • 2 เดือน = ขนาด 9:16 (สตอรี่)</p>
             </div>
             <div class="flex-1 w-full flex justify-center">
@@ -2753,20 +2754,23 @@
         });
     }
 
-    async function downloadAvailPoster() {
+    async function downloadAvailPoster(fmt = 'jpeg') {
         const poster = document.getElementById('apPoster');
         const scaler = document.getElementById('apPosterScale');
         try {
             showToast('กำลังสร้างรูป...');
             if (document.fonts && document.fonts.ready) await document.fonts.ready;
             scaler.style.transform = 'none';
-            const dataUrl = await window.modernScreenshot.domToPng(poster, { scale: 1, width: 1080, height: poster.offsetHeight });
+            const opts = { scale: 1, width: 1080, height: poster.offsetHeight };
+            const dataUrl = fmt === 'png'
+                ? await window.modernScreenshot.domToPng(poster, opts)
+                : await window.modernScreenshot.domToJpeg(poster, { ...opts, quality: 0.92, backgroundColor: '#0a192f' });
             const link = document.createElement('a');
             const name = apCount === 1 ? `${apYear + 543}_${bcPad(apMonth)}` : `${apYear + 543}_${bcPad(apMonth)}_2เดือน`;
-            link.download = `IMOILPHOTO_วันว่าง_${name}.png`;
+            link.download = `IMOILPHOTO_วันว่าง_${name}.${fmt === 'png' ? 'png' : 'jpg'}`;
             link.href = dataUrl;
             document.body.appendChild(link); link.click(); document.body.removeChild(link);
-            showToast('โหลดรูปวันว่างสำเร็จ 📥');
+            showToast(`โหลดรูป ${fmt === 'png' ? 'PNG' : 'JPEG'} สำเร็จ 📥`);
         } catch (err) {
             console.error(err);
             showToast('สร้างรูปไม่สำเร็จ ลองใหม่อีกครั้ง', 'error');

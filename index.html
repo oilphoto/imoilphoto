@@ -154,6 +154,16 @@
         .ap-full .ap-n{text-decoration:line-through;text-decoration-thickness:3px}
         .ap-past{color:#cbd5e1}
         .ap-today{box-shadow:inset 0 0 0 3px #fbbf24}
+        .ap-pk{margin-top:28px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:20px 24px}
+        .ap-pkh{display:flex;justify-content:space-between;align-items:center;font-family:'Kanit','Anuphan',sans-serif;font-weight:700;font-size:32px}
+        .ap-pkh small{font-family:'Anuphan',sans-serif;font-weight:600;font-size:20px;color:#0a192f;background:#fbbf24;padding:4px 14px;border-radius:999px}
+        .ap-pkr{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+        .ap-p{background:#fff;color:#0a192f;border-radius:18px;padding:14px;text-align:center;position:relative}
+        .ap-p.hot{box-shadow:0 0 0 4px #fbbf24}
+        .ap-pn{font-size:22px;font-weight:600;color:#475569}
+        .ap-pp{font-family:'Kanit','Anuphan',sans-serif;font-weight:700;font-size:42px;line-height:1.1}
+        .ap-badge{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:#fbbf24;color:#0a192f;font-size:15px;font-weight:600;padding:2px 12px;border-radius:999px;white-space:nowrap}
+        .ap-pkf{display:flex;justify-content:space-between;margin-top:14px;font-size:20px;color:#cbd5e1}
         .ap-ft{display:flex;align-items:center;gap:26px;margin-top:28px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);border-radius:24px;padding:18px 24px}
         .ap-qr{background:#fff;border-radius:14px;padding:8px}.ap-qr img{width:150px;height:150px;display:block;image-rendering:pixelated}
         .ap-ft h2{font-family:'Kanit','Anuphan',sans-serif;font-weight:700;font-size:38px;line-height:1.15}
@@ -2739,12 +2749,13 @@
             if (apCount > 1) body += `<div class="ap-mt">${BC_MONTHS[mm - 1]} ${yy + 543}</div>`;
             body += apMonthGrid(yy, mm, apCount > 1);
         });
-        const qr = createLocalQrDataUrl(LINE_ADD_URL);
         document.getElementById('apPoster').innerHTML = `
             <div class="ap-hd"><div class="ap-logo">${apBrandLogoHtml()}</div><div><div class="ap-k">ตารางคิวว่าง</div><div class="ap-title">${title}</div></div></div>
             <div class="ap-legend"><span><i style="background:#22c55e"></i>ว่าง จองได้</span><span><i style="background:#cbd5e1"></i>คิวเต็ม</span><span style="color:#94a3b8;font-weight:500">วันที่ผ่านไปแล้วเป็นสีจาง</span></div>
             ${body}
-            <div class="ap-ft"><div class="ap-qr"><img src="${qr}"></div><div><h2>ทักจองคิวได้เลย 📸</h2><div class="ap-id">LINE @534yklyf</div><p>สแกน QR หรือแอดไลน์ • ตอบไว ยืนยันคิวทันที</p></div></div>`;
+            <div class="ap-pk"><div class="ap-pkh"><span>🎓 แพ็กเกจรับปริญญา</span><small>มัดจำ ฿500 ล็อกคิว</small></div>
+                <div class="ap-pkr"><div class="ap-p"><div class="ap-pn">2 ชั่วโมง</div><div class="ap-pp">฿1,500</div></div><div class="ap-p hot"><div class="ap-badge">ยอดนิยม</div><div class="ap-pn">ครึ่งวัน</div><div class="ap-pp">฿3,000</div></div><div class="ap-p"><div class="ap-pn">เต็มวัน</div><div class="ap-pp">฿4,000</div></div></div>
+                <div class="ap-pkf"><span>⚡ ส่งรูปภายใน 2 วัน</span><span>💍 งานแต่ง เริ่ม ฿5,500</span><span>📷 IG: oil_photo26</span></div></div>`;
         const poster = document.getElementById('apPoster');
         poster.style.height = apCount === 1 ? '1350px' : '1920px';
         document.getElementById('apPreviewBox').style.height = (poster.offsetHeight * 0.5) + 'px';

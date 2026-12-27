@@ -27,11 +27,36 @@ button{margin-top:10px;border:0;background:#e2e8f0;color:#0f172a;font:inherit;fo
 </style></head><body><div class="card">${inner}</div></body></html>`;
 }
 
+function payBody(top, amount, deposit, remain) {
+  const payload = C.promptPayPayload(C.PROMPTPAY_ID, amount);
+  return `${top}<div class="body">
+<div class="lbl">${deposit ? 'ยอดมัดจำล็อกคิว' : 'ยอดที่ต้องชำระ'}</div>
+<div class="amt">${C.escapeHtml(C.baht(amount))}</div>${deposit ? `<div class="lbl" style="margin:-8px 0 14px">ราคาเต็ม ${C.escapeHtml(C.baht(remain))} • ส่วนที่เหลือชำระหน้างาน</div>` : ''}
+<div class="pp">THAI QR PAYMENT</div><br>
+<div class="qr"><img id="qr" alt="QR พร้อมเพย์"></div>
+<div class="bank">${C.escapeHtml(C.BANK_NAME)}<br><span class="acc" id="acc">${C.escapeHtml(C.BANK_ACC)}</span><br>${C.escapeHtml(C.ACC_NAME)}<br><button type="button" id="copy">คัดลอกเลขบัญชี</button></div>
+<div class="note">โอนแล้วส่งรูปสลิปในแชท LINE ได้เลยครับ 🙏</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>{
+var q=qrcode(0,'M');q.addData(${JSON.stringify(payload)});q.make();
+document.getElementById('qr').src=q.createDataURL(8,2);
+document.getElementById('copy').onclick=function(){var t='${C.BANK_ACC.replace(/-/g, '')}';
+if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){document.getElementById('copy').textContent='คัดลอกแล้ว ✓'})}};
+}</script>`;
+}
+
 module.exports = async (req, res) => {
   const j = parseInt((req.query && req.query.j) || '', 10);
   const s = (req.query && req.query.s) || '';
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
+  // ลิงก์จากการ์ดแจ้งเตือนระบบใหม่: ล็อกยอดเงินอย่างเดียว (?a=ยอด&s=ลายเซ็น)
+  const a = parseInt((req.query && req.query.a) || '', 10);
+  if (a > 0) {
+    if (!C.checkSig('amt:' + a, s)) return res.status(403).send(page('ลิงก์ไม่ถูกต้อง', '<div class="body"><p>ลิงก์ไม่ถูกต้องหรือหมดอายุ</p></div>'));
+    return res.status(200).send(page('ชำระเงิน', payBody(`<div class="top"><div class="brand">I'M OIL PHOTO</div></div>`, a, 0, a)));
+  }
   const dep = req.query && req.query.m === 'd';
   if (!j || !C.checkSig('pay:' + j + (dep ? ':d' : ''), s)) return res.status(403).send(page('ลิงก์ไม่ถูกต้อง', '<div class="body"><p>ลิงก์ไม่ถูกต้องหรือหมดอายุ</p></div>'));
 
@@ -49,22 +74,7 @@ module.exports = async (req, res) => {
 
     const deposit = dep ? C.depositOf(job) : 0;
     const amount = deposit || remain;
-    const payload = C.promptPayPayload(C.PROMPTPAY_ID, amount);
-    const inner = `${top}<div class="body">
-<div class="lbl">${deposit ? 'ยอดมัดจำล็อกคิว' : 'ยอดที่ต้องชำระ'}</div>
-<div class="amt">${C.escapeHtml(C.baht(amount))}</div>${deposit ? `<div class="lbl" style="margin:-8px 0 14px">ราคาเต็ม ${C.escapeHtml(C.baht(remain))} • ส่วนที่เหลือชำระหน้างาน</div>` : ''}
-<div class="pp">THAI QR PAYMENT</div><br>
-<div class="qr"><img id="qr" alt="QR พร้อมเพย์"></div>
-<div class="bank">${C.escapeHtml(C.BANK_NAME)}<br><span class="acc" id="acc">${C.escapeHtml(C.BANK_ACC)}</span><br>${C.escapeHtml(C.ACC_NAME)}<br><button type="button" id="copy">คัดลอกเลขบัญชี</button></div>
-<div class="note">โอนแล้วส่งรูปสลิปในแชท LINE ได้เลยครับ 🙏</div>
-</div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script>{
-var q=qrcode(0,'M');q.addData(${JSON.stringify(payload)});q.make();
-document.getElementById('qr').src=q.createDataURL(8,2);
-document.getElementById('copy').onclick=function(){var t='${C.BANK_ACC.replace(/-/g, '')}';
-if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){document.getElementById('copy').textContent='คัดลอกแล้ว ✓'})}};
-}</script>`;
+    const inner = payBody(top, amount, deposit, remain);
     return res.status(200).send(page(`ชำระเงิน ${C.baht(amount)}`, inner));
   } catch (err) {
     console.error(err);

@@ -2,8 +2,16 @@
 // Environment Variables ใน Vercel:
 //   LINE_CHANNEL_ACCESS_TOKEN, LINE_USER_ID, SUPABASE_URL, SUPABASE_KEY, CRON_SECRET
 
-const WEB_URL = 'https://imoilphoto.vercel.app';
-const { payUrl } = require('./_common');
+// v2 - อ่านคิวงานจากระบบใหม่ oil photo (oilphoto-studio)
+const WEB_URL = 'https://oilphoto-studio.vercel.app';
+const PAY_BASE = 'https://imoilphoto.vercel.app';
+const { sign } = require('./_common');
+const NEW_SB = 'https://qvaevnrtpivxjwskyxnv.supabase.co';
+const NEW_SB_KEY = 'sb_publishable_K4mwewBLl2ZVFMHMt9AB8g_P57dnyvL';
+const NOTIFY_TOK = process.env.NOTIFY_TOKEN || '';
+const CATN = { grad: 'รับปริญญา', wedding: 'งานแต่ง', ordain: 'งานบวช', other: 'งานอื่นๆ' };
+const pkgText = j => [CATN[j.category] || '', j.package || ''].filter(Boolean).join(' • ');
+const amountPayUrl = a => `${PAY_BASE}/api/pay?a=${a}&s=${sign('amt:' + a)}`;
 const TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const TH_DAYS = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
 
@@ -55,8 +63,14 @@ function typeColor(pkg) {
 }
 
 // ใช้คีย์ฝั่งเซิร์ฟเวอร์ (ตาราง jobs ล็อกไว้ อ่านด้วยคีย์สาธารณะไม่ได้)
-async function supabase(query) {
-  return (await require('./_common').sb(`jobs?${query}`)) || [];
+async function jobsOn(date) {
+  const r = await fetch(`${NEW_SB}/rest/v1/rpc/notify_jobs`, {
+    method: 'POST',
+    headers: { apikey: NEW_SB_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tok: NOTIFY_TOK, d: date })
+  });
+  if (!r.ok) throw new Error(`Supabase ${r.status}: ${await r.text()}`);
+  return (await r.json()) || [];
 }
 
 async function pushLine(messages) {
@@ -79,7 +93,7 @@ function infoRow(label, value) {
 }
 
 function jobBubble(job, index, total, dateLabel) {
-  const pkg = txt(job.status_notes, 'งานถ่ายภาพ');
+  const pkg = txt(pkgText(job), 'งานถ่ายภาพ');
   const remain = Math.max(0, Number(job.total || 0) - Number(job.paid || 0));
   const phoneDigits = String(job.phone || '').replace(/[^0-9+]/g, '');
   const location = txt(job.location, '');
@@ -106,7 +120,7 @@ function jobBubble(job, index, total, dateLabel) {
     buttons.push({ type: 'button', style: 'primary', color: NAVY, height: 'sm', action: { type: 'uri', label: '📞 โทรหาลูกค้า', uri: `tel:${phoneDigits}` } });
   }
   if (remain > 0) {
-    buttons.push({ type: 'button', style: 'primary', color: '#b45309', height: 'sm', action: { type: 'uri', label: '💳 เปิด QR รับเงิน', uri: payUrl(job.id) } });
+    buttons.push({ type: 'button', style: 'primary', color: '#b45309', height: 'sm', action: { type: 'uri', label: '💳 เปิด QR รับเงิน', uri: amountPayUrl(remain) } });
   }
   const chatUrl = chatLink(job.facebook);
   if (chatUrl) {
@@ -161,7 +175,7 @@ function dayOffBubble(dayOff, dateLabel) {
       contents: [
         { type: 'text', text: '🏖️ พรุ่งนี้วันหยุด', size: 'lg', weight: 'bold', color: '#6d28d9' },
         { type: 'text', text: dateLabel, size: 'xs', color: '#7c3aed' },
-        { type: 'text', text: txt(dayOff.status_notes, 'ไม่รับงาน'), size: 'sm', color: '#4c1d95', wrap: true, margin: 'md' }
+        { type: 'text', text: txt(dayOff.note, 'ไม่รับงาน'), size: 'sm', color: '#4c1d95', wrap: true, margin: 'md' }
       ]
     }
   };
@@ -189,18 +203,18 @@ module.exports = async (req, res) => {
   const secret = process.env.CRON_SECRET;
   const auth = req.headers['authorization'] || '';
   const key = (req.query && req.query.key) || '';
-  if (!secret || (auth !== `Bearer ${secret}` && key !== secret)) {
+  if (!(NOTIFY_TOK && key === NOTIFY_TOK) && (!secret || (auth !== `Bearer ${secret}` && key !== secret))) {
     return res.status(401).json({ ok: false, error: 'unauthorized' });
   }
 
-  const missing = ['LINE_CHANNEL_ACCESS_TOKEN', 'LINE_USER_ID', 'SUPABASE_URL', 'SUPABASE_KEY'].filter(k => !process.env[k]);
+  const missing = ['LINE_CHANNEL_ACCESS_TOKEN', 'LINE_USER_ID', 'NOTIFY_TOKEN'].filter(k => !process.env[k]);
   if (missing.length) return res.status(500).json({ ok: false, error: 'ยังไม่ได้ตั้งค่า: ' + missing.join(', ') });
 
   const forceSend = req.query && (req.query.test === '1' || req.query.test === 'true');
 
   try {
     const tomorrow = bangkokDate(1);
-    const rows = await supabase(`select=*&date=eq.${tomorrow}&order=time.asc`);
+    const rows = await jobsOn(tomorrow);
     const jobs = rows.filter(j => j.status !== 'DayOff');
     const dayOff = rows.find(j => j.status === 'DayOff');
 

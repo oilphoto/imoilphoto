@@ -5,6 +5,22 @@
 const XLSX = require('xlsx');
 const C = require('./_common');
 
+// v2 - สำรองข้อมูลจากระบบใหม่ oil photo (oilphoto-studio) ไฟล์ยังเก็บใน Storage เดิม
+const NEW_SB = 'https://qvaevnrtpivxjwskyxnv.supabase.co';
+const NEW_SB_KEY = 'sb_publishable_K4mwewBLl2ZVFMHMt9AB8g_P57dnyvL';
+const CATN = { grad: 'รับปริญญา', wedding: 'งานแต่ง', ordain: 'งานบวช', other: 'งานอื่นๆ' };
+const pkgText = j => [CATN[j.category] || '', j.package || j.package_name || ''].filter(Boolean).join(' • ');
+async function newDump() {
+  const r = await fetch(`${NEW_SB}/rest/v1/rpc/backup_dump`, {
+    method: 'POST', headers: { apikey: NEW_SB_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tok: process.env.NOTIFY_TOKEN || '' })
+  });
+  if (!r.ok) throw new Error(`Supabase ${r.status}: ${await r.text()}`);
+  const d = await r.json();
+  if (!d || !Array.isArray(d.jobs)) throw new Error('อ่านข้อมูลระบบใหม่ไม่ได้ (ตรวจ NOTIFY_TOKEN)');
+  return d;
+}
+
 const BUCKET = 'backups';
 const KEEP = 8;
 const LINK_DAYS = 7;
@@ -38,23 +54,24 @@ function buildWorkbook(jobs, notes, slips) {
     'เวลา': j.time || '',
     'ชื่อลูกค้า': j.title || '',
     'เบอร์โทร': j.phone ? String(j.phone) : '',
-    'แพ็กเกจ': j.status_notes || '',
+    'แพ็กเกจ': pkgText(j),
     'สถานที่': j.location || '',
     'ราคารวม': Number(j.total) || 0,
     'ชำระแล้ว': Number(j.paid) || 0,
     'คงเหลือ': Math.max(0, (Number(j.total) || 0) - (Number(j.paid) || 0)),
     'สถานะ': STATUS[j.status] || j.status || '',
     'ลิงก์แชท': j.facebook || '',
-    'ลิงก์ส่งรูป (Drive)': j.staff || '',
+    'ลิงก์ส่งรูป': j.delivery_link || '',
+    'โน้ต': j.note || '',
     'ผูก LINE แล้ว': j.line_user_id ? 'ใช่' : '',
     'วันที่สร้าง': j.created_at ? String(j.created_at).slice(0, 10) : '',
     'id': j.id
   }));
   const ws1 = XLSX.utils.json_to_sheet(jobRows.length ? jobRows : [{ 'เลขที่': 'ไม่มีข้อมูล' }]);
-  ws1['!cols'] = [12, 12, 12, 22, 13, 20, 26, 10, 10, 10, 12, 30, 30, 10, 12, 6].map(w => ({ wch: w }));
+  ws1['!cols'] = [12, 12, 12, 22, 13, 24, 26, 10, 10, 10, 12, 30, 30, 24, 10, 12, 6].map(w => ({ wch: w }));
   XLSX.utils.book_append_sheet(wb, ws1, 'คิวงานทั้งหมด');
 
-  const ws2 = XLSX.utils.json_to_sheet(offs.length ? offs.map(o => ({ 'วันที่': o.date, 'เหตุผล': o.status_notes || '', 'id': o.id })) : [{ 'วันที่': 'ไม่มีข้อมูล' }]);
+  const ws2 = XLSX.utils.json_to_sheet(offs.length ? offs.map(o => ({ 'วันที่': o.date, 'เหตุผล': o.note || '', 'id': o.id })) : [{ 'วันที่': 'ไม่มีข้อมูล' }]);
   ws2['!cols'] = [{ wch: 12 }, { wch: 30 }, { wch: 6 }];
   XLSX.utils.book_append_sheet(wb, ws2, 'วันไม่รับงาน');
 
@@ -62,17 +79,16 @@ function buildWorkbook(jobs, notes, slips) {
   ws3['!cols'] = [{ wch: 12 }, { wch: 40 }, { wch: 6 }];
   XLSX.utils.book_append_sheet(wb, ws3, 'โน้ตปฏิทิน');
 
-  const byId = {}; jobs.forEach(j => { byId[j.id] = j; });
-  const ws4 = XLSX.utils.json_to_sheet(slips.length ? slips.map(s => ({
-    'วันที่ส่ง': s.created_at ? String(s.created_at).slice(0, 16).replace('T', ' ') : '',
-    'ลูกค้า': (byId[s.job_id] && byId[s.job_id].title) || '',
-    'เลขที่งาน': byId[s.job_id] ? C.bookingNo(byId[s.job_id]) : s.job_id,
-    'ยอด': Number(s.amount) || 0,
-    'สถานะ': { pending: 'รอตรวจ', approved: 'อนุมัติแล้ว', rejected: 'ไม่อนุมัติ' }[s.status] || s.status || '',
-    'id': s.id
-  })) : [{ 'วันที่ส่ง': 'ไม่มีข้อมูล' }]);
-  ws4['!cols'] = [{ wch: 17 }, { wch: 22 }, { wch: 14 }, { wch: 10 }, { wch: 12 }, { wch: 6 }];
-  XLSX.utils.book_append_sheet(wb, ws4, 'รายการสลิป');
+  const RS = { new: 'รอตอบ', accepted: 'รับคิวแล้ว', rejected: 'ปฏิเสธ' };
+  const ws4 = XLSX.utils.json_to_sheet(slips.length ? slips.map(r => ({
+    'วันที่ขอ': r.created_at ? String(r.created_at).slice(0, 16).replace('T', ' ') : '',
+    'ชื่อ': r.name || '', 'เบอร์โทร': r.phone ? String(r.phone) : '',
+    'วันงาน': r.date || '', 'เวลา': r.time || '', 'แพ็กเกจ': pkgText(r),
+    'ราคา': Number(r.price) || 0, 'มัดจำ': Number(r.deposit) || 0,
+    'แนบสลิป': r.slip_path ? 'ใช่' : '', 'สถานะ': RS[r.status] || r.status || '', 'id': r.id
+  })) : [{ 'วันที่ขอ': 'ไม่มีข้อมูล' }]);
+  ws4['!cols'] = [17, 20, 13, 12, 10, 24, 10, 10, 8, 12, 6].map(w => ({ wch: w }));
+  XLSX.utils.book_append_sheet(wb, ws4, 'คำขอจองออนไลน์');
 
   return { buf: XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }), workCount: work.length, offCount: offs.length };
 }
@@ -89,15 +105,13 @@ module.exports = async (req, res) => {
   const secret = process.env.CRON_SECRET;
   const auth = req.headers['authorization'] || '';
   const key = (req.query && req.query.key) || '';
-  if (!secret || (auth !== `Bearer ${secret}` && key !== secret)) {
+  const nt = process.env.NOTIFY_TOKEN;
+  if (!(nt && key === nt) && (!secret || (auth !== `Bearer ${secret}` && key !== secret))) {
     return res.status(401).json({ ok: false, error: 'unauthorized' });
   }
   try {
-    const [jobs, notes, slips] = await Promise.all([
-      C.sb('jobs?select=*&order=date.asc'),
-      C.sb('notes?select=*&order=date.asc').catch(() => []),
-      C.sb('slips?select=id,job_id,amount,status,created_at&order=created_at.asc').catch(() => [])
-    ]);
+    const d = await newDump();
+    const jobs = d.jobs, notes = d.notes || [], slips = d.requests || [];
     const { buf, workCount, offCount } = buildWorkbook(jobs || [], notes || [], slips || []);
 
     await ensureBucket();
@@ -155,3 +169,4 @@ module.exports = async (req, res) => {
     return res.status(500).json({ ok: false, error: String(err.message || err) });
   }
 };
+

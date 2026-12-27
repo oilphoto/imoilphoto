@@ -199,7 +199,48 @@ function buildMessages({ jobs, dayOff, tomorrow }) {
   return [{ type: 'flex', altText, contents }];
 }
 
+// ---------- การ์ดคำขอจองใหม่จากหน้า /book (ฐานข้อมูลส่งมาเองตอนลูกค้ากดจอง) ----------
+function requestMessages(r) {
+  const pkg = [CATN[r.category] || '', r.package_name || ''].filter(Boolean).join(' • ') || 'งานถ่ายภาพ';
+  const slip = !!String(r.slip_path || '').trim();
+  const phoneDigits = String(r.phone || '').replace(/[^0-9+]/g, '');
+  const buttons = [
+    { type: 'button', style: 'primary', color: NAVY, height: 'sm', action: { type: 'uri', label: '📥 เปิดดูคำขอจอง', uri: WEB_URL + '/?openExternalBrowser=1#req' } }
+  ];
+  if (phoneDigits.length >= 9) buttons.push({ type: 'button', style: 'secondary', height: 'sm', action: { type: 'uri', label: '📞 โทรหาลูกค้า', uri: `tel:${phoneDigits}` } });
+  const contents = {
+    type: 'bubble', size: 'mega',
+    header: { type: 'box', layout: 'vertical', backgroundColor: NAVY, paddingAll: '16px', contents: [
+      { type: 'text', text: '🔔 มีคำขอจองใหม่', color: AMBER, weight: 'bold', size: 'lg' },
+      { type: 'text', text: 'จากหน้าจองออนไลน์', color: '#cbd5e1', size: 'xs', margin: 'sm' }
+    ] },
+    body: { type: 'box', layout: 'vertical', paddingAll: '16px', spacing: 'sm', contents: [
+      { type: 'text', text: txt(r.name), weight: 'bold', size: 'xl', color: '#0f172a', wrap: true },
+      infoRow('📅 วันที่', thaiDateLong(r.date) + (r.time ? ` • ${r.time}` : '')),
+      infoRow('📸 แพ็กเกจ', pkg),
+      infoRow('💰 ราคา', baht(r.price) + (Number(r.deposit) ? ` (มัดจำ ${baht(r.deposit)})` : '')),
+      infoRow('📍 สถานที่', txt(r.location)),
+      infoRow('📞 เบอร์', txt(r.phone)),
+      { type: 'box', layout: 'vertical', margin: 'md', cornerRadius: '10px', paddingAll: '10px',
+        backgroundColor: slip ? '#ecfdf5' : '#fff7ed',
+        contents: [{ type: 'text', text: slip ? '✅ แนบสลิปมัดจำแล้ว' : '⏳ ยังไม่แนบสลิป', size: 'sm', weight: 'bold', color: slip ? '#047857' : '#b45309' }] }
+    ] },
+    footer: { type: 'box', layout: 'vertical', spacing: 'sm', paddingAll: '12px', contents: buttons }
+  };
+  return [{ type: 'flex', altText: `🔔 คำขอจองใหม่: ${txt(r.name, '')} ${thaiDateLong(r.date)}`.slice(0, 390), contents }];
+}
+
 module.exports = async (req, res) => {
+  if (req.method === 'POST' && req.body && req.body.type === 'request') {
+    if (!NOTIFY_TOK || req.headers['x-notify-token'] !== NOTIFY_TOK) return res.status(401).json({ ok: false });
+    try {
+      await pushLine(requestMessages(req.body.r || {}));
+      return res.status(200).json({ ok: true, sent: true });
+    } catch (err) {
+      console.error(err);
+      return res.status(500).json({ ok: false, error: String(err.message || err) });
+    }
+  }
   const secret = process.env.CRON_SECRET;
   const auth = req.headers['authorization'] || '';
   const key = (req.query && req.query.key) || '';
